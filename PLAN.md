@@ -88,7 +88,8 @@ En una copia existente, actualizar con `git pull --ff-only` antes de empezar. Re
 - [ ] Definir zona horaria del evento y horas de cierre, en especial febrero. Alinear el reloj del bot con la web.
 - [ ] Crear el entorno de ensayo de Supabase y aplicar schema.sql una vez. Probar las políticas y la actualización simultánea de varias papeletas.
 - [x] Conectar Netlify al repositorio privado en main y configurar SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SITE_ORIGIN. Este último debe ser el origen HTTPS real sin barra final. Mantener secretos fuera de Git y separar ensayo de producción.
-- [ ] Configurar BOT_SECRET, GUILD_ID y ADMIN_ROLES. Mantener la restricción de Netlify hasta autorización del propietario. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
+- [x] Configurar BOT_SECRET, GUILD_ID y ADMIN_ROLES en producción en Netlify. El secreto está protegido y los IDs tienen el formato previsto.
+- [ ] Validar la integración con el bot real. Mantener la restricción de Netlify hasta autorización del propietario. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
 - [ ] Comprobar derechos de uso de los recursos gráficos para el alcance previsto. Revisar acceso a archivos estáticos, conservación de datos personales y copias de seguridad.
 
 ### Casos que necesitan revisión técnica
