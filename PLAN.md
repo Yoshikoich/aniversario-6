@@ -42,6 +42,8 @@ Implementada en la rama de trabajo. La versión anterior de producción aún ten
 
 ### Interfaz que ya existe
 
+El [logo oficial de Añilist](public/anilist.png) es el PNG original Rgt68L2.png. Conservar la Ñ, las proporciones y el blanco y azul originales en la navegación, la pantalla de acceso y el icono de la pestaña.
+
 Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, mes y ganadoras. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. Controles de administración arriba. El saludo usa el nombre recibido. Inicio es la entrada predeterminada. La lista completa se abre desde Propuestas.
 
 ## Etapa 2 · Identidad, sesiones y pertenencia

@@ -153,7 +153,10 @@ export default function App() {
       <>
         {banner}
         <main>
-          <h1>Añiversario</h1>
+          <h1 className="loginBrand">
+            <img src="/anilist.png" alt="Añilist" width="64" height="64" />
+            Añiversario
+          </h1>
           <p>{err || "Abriendo Añilist…"}</p>
         </main>
       </>
@@ -295,6 +298,7 @@ export default function App() {
           {" "}
           <div className="siteTabs" role="navigation" aria-label="Principal">
             <a href="#inicio" aria-current={home ? "page" : undefined}>
+              <img src="/anilist.png" alt="" width="52" height="52" />
               Inicio
             </a>
             <a href="#propuestas" aria-current={!home ? "page" : undefined}>
