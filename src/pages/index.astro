@@ -1,0 +1,6 @@
+---
+import App from '../App'
+import '../style.css'
+Astro.response.headers.set('Cache-Control','private, no-store')
+---
+<!doctype html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="referrer" content="no-referrer"/><title>Añilist | 6.º Añiversario</title></head><body><App client:only="react"/></body></html>

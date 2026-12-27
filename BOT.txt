@@ -1,0 +1,15 @@
+Añilist · Integración del bot de Discord
+El bot envía POST /api/event con Content-Type: application/json y Authorization: Bearer <BOT_SECRET>. Configurar el secreto solo en los servidores del bot y la web. No enviarlo al navegador.
+
+Botón Participar
+Comprobar que la persona sigue siendo miembro. Obtener sus datos directamente de Discord, con los IDs como cadenas.
+{"op":"link","guild":"ID_SERVIDOR","uid":"ID_USUARIO","name":"Nombre visible","roles":["ID_ROL"]}
+La respuesta contiene {"link":"https://…/#login=…"}. Entregar solo en respuesta efímera, sin registrar el enlace. Uso único, caduca en cinco minutos. Solicitar otro para volver a entrar. Al pedirlo se actualizan los roles del usuario. La sesión dura siete días. Para revocar el acceso antes de que expire, bloquear desde administración web.
+
+Finalistas
+{"op":"finalists"}
+Respuesta con month (1 a 6), phase e items. Cada elemento lleva id, text y difficulty. El día 25 desde las 00:00 UTC según configuración inicial, consultar y publicar solo si phase es Finalistas y hay entre 6 y 12 elementos. Conservar el ID del mensaje por evento y mes para no repetirlo. Si no hay suficientes, avisar al staff. Reintentar errores temporales. No publicar autorías.
+
+Calendario predeterminado UTC
+1–17 envíos, 18–24 prevotación, 25 finalistas, 26–28 Discord. Registrar los seis ganadores desde la web después de la votación, dentro del mismo mes (febrero antes del cambio de mes). El bot no necesita enviar los ganadores en esta versión. No usar datos reales en el modo local de pruebas.
+

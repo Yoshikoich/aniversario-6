@@ -1,0 +1,17 @@
+export const samples = [
+  "Que aparezca un gato en la portada.",
+  "Que haya un viaje en el tiempo.",
+  "Que el título tenga seis letras.",
+  "Que el protagonista use gafas.",
+  "Que transcurra en una isla.",
+  "Que se estrenara en 2006.",
+  "Que la portada muestre una luna llena.",
+  "Que dos personajes intercambien cuerpos.",
+  "Que el título incluya un color.",
+  "Que el protagonista sea un fantasma.",
+  "Que toda la historia transcurra en un tren.",
+  "Que se estrenara en primavera.",
+  "Que la portada no tenga personajes.",
+  "Que la historia incluya un torneo.",
+  "Que el título sea una pregunta.",
+];
