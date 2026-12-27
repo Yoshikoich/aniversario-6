@@ -46,11 +46,13 @@ export default function App() {
     [text, write] = useState(""),
     [busy, wait] = useState(false),
     [seconds, tick] = useState(0);
+  const [chosenMonth, chooseMonth] = useState<number>();
   const [opened, setOpened] = useState<string[]>([]);
   const [home, setHome] = useState(true);
   useEffect(() => {
     const sync = () => {
       setHome(location.hash !== "#propuestas");
+      chooseMonth(undefined);
       setOpened([]);
       filter(-1);
     };
@@ -83,7 +85,10 @@ export default function App() {
         (x: any, y: any) => order.current.get(x.id)! - order.current.get(y.id)!,
       );
       set(a);
-      if (op === "reset") setOpened([]);
+      if (op === "reset") {
+        setOpened([]);
+        chooseMonth(undefined);
+      }
       if (op === "reveal") {
         const { month, slot } = fields as { month: number; slot: number };
         setOpened((old) => [...old, month + "-" + slot]);
@@ -162,7 +167,7 @@ export default function App() {
       </>
     );
   const { p, m } = data,
-    resultsMonths = [...data.roundsWithResults].reverse(),
+    resultsMonths = data.roundsWithResults,
     hidden = resultsMonths.filter(({ month, size }) =>
       Array.from({ length: size }, (_, i) => month + "-" + (i + 1)).some(
         (key) => !opened.includes(key),
@@ -206,11 +211,46 @@ export default function App() {
       norm(x.t).includes(norm(q)) &&
       (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m, !!x.won][f]),
   );
-  const resultBoards = resultsMonths.map(({ month, size }) => (
-    <section className="prizes" key={month}>
-      <h3>{months[month - 1]} · Retos ganadores</h3>
+  const activeRound =
+    resultsMonths.find((r) => r.month === chosenMonth) ?? resultsMonths.at(-1);
+  const index = resultsMonths.findIndex((r) => r === activeRound);
+  const month = activeRound?.month ?? 0;
+  const resultBoard = activeRound && (
+    <section className="prizes" aria-label="Retos ganadores">
+      <div className="monthPicker">
+        <button
+          type="button"
+          aria-label="Mes anterior"
+          disabled={index <= 0}
+          onClick={() => chooseMonth(resultsMonths[index - 1].month)}
+        >
+          ‹
+        </button>
+        <select
+          aria-label="Mes de resultados"
+          value={month}
+          onChange={(e) => chooseMonth(Number(e.target.value))}
+        >
+          {resultsMonths.map((r) => (
+            <option key={r.month} value={r.month}>
+              {months[r.month - 1]}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          aria-label="Mes siguiente"
+          disabled={index >= resultsMonths.length - 1}
+          onClick={() => chooseMonth(resultsMonths[index + 1].month)}
+        >
+          ›
+        </button>
+      </div>
+      <span aria-live="polite" className="sr-only">
+        Retos ganadores de {months[month - 1]}
+      </span>
       <div className="prizeGrid">
-        {Array.from({ length: size }, (_, i) => {
+        {Array.from({ length: activeRound.size }, (_, i) => {
           const slot = i + 1,
             key = month + "-" + slot;
           const winner = data.entries.find(
@@ -255,7 +295,7 @@ export default function App() {
         })}
       </div>
     </section>
-  ));
+  );
   const monthName = months[m - 1].toLowerCase();
   const headline = editing
     ? "¡Propón los retos de " + monthName + "!"
@@ -401,8 +441,8 @@ export default function App() {
                 </section>
               </div>
               <h2>Resultados</h2>
-              {resultBoards}
-              {!resultBoards.length && (
+              {resultBoard}
+              {!resultBoard && (
                 <p>
                   Aquí podrás revelar los seis retos cuando termine la primera
                   ronda.
@@ -484,7 +524,7 @@ export default function App() {
                         : p}
                 </p>
               )}
-              {resultBoards}
+              {resultBoard}
               <nav>
                 <input
                   type="search"

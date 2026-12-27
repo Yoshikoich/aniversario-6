@@ -929,11 +929,44 @@ article p {
 .prizes {
   margin: 16px 0 24px;
 }
-.prizes h3 {
+.monthPicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.monthPicker button,
+.monthPicker select {
+  height: 44px;
+  color: #ffd392;
+  background: #25191c;
+  border: 1px solid #754349;
+  border-radius: 10px;
+}
+.monthPicker button {
+  width: 44px;
+  display: grid;
+  place-content: center;
+  padding: 0 0 4px;
+  font:
+    30px/1 Arial,
+    sans-serif;
+}
+.monthPicker select {
   font-size: 17px;
-  font-weight: 700;
-  color: #ffcf8b;
-  margin-bottom: 12px;
+  text-align: center;
+  padding: 0 16px;
+  min-width: 144px;
+}
+.monthPicker button:enabled:hover,
+.monthPicker select:hover {
+  border-color: #ffbd70;
+  background: #42202b;
+}
+.monthPicker button:disabled {
+  opacity: 0.42;
+  cursor: default;
 }
 .prizeGrid {
   display: grid;
