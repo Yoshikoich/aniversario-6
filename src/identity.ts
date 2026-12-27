@@ -9,7 +9,7 @@ const events = [
   "member_unban",
 ];
 
-// The bot sends a small static copy. Never fetch arbitrary user-provided URLs.
+// Both direct PNGs and Firebase thumbnails arrive here as a static copy.
 function avatar(value: string | null) {
   if (value === null) return undefined;
   check(

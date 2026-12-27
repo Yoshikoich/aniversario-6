@@ -23,28 +23,42 @@ Authorization: Bearer <BOT_SECRET>
 
 4. Usar la URL completa sin modificar en el botón Participar de una respuesta efímera. El enlace dura cinco minutos y sirve una vez. Para renovarlo repetir /aniversario. Ante fallo responder en privado y registrar solo el código de estado y la hora. Nunca imprimir credenciales, cabeceras de autorización ni enlaces de acceso.
 
-BOT_SECRET es la clave compartida entre bot y web. Es diferente del token de Discord. GUILD_ID identifica Añilist. ADMIN_ROLES contiene IDs separados por comas. La web compara la lista recibida al emitir el enlace y actualiza los permisos. En producción la sesión dura siete días fijos hasta desplegar la etapa 2. En la rama de desarrollo se renueva con cada solicitud autenticada y puede cerrarse en un dispositivo o en todos. SITE_ORIGIN indica el origen de producción. Las claves de Supabase permanecen en la web. No se necesita acceso del bot a la base.
+BOT_SECRET es la clave compartida entre bot y web. Es diferente del token de Discord. GUILD_ID identifica Añilist. ADMIN_ROLES contiene IDs separados por comas. La web compara la lista recibida al emitir el enlace y actualiza los permisos. En la web de ensayo la sesión dura siete días y se renueva con cada solicitud autenticada y puede cerrarse en un dispositivo o en todos. SITE_ORIGIN indica el origen de producción. Las claves de Supabase permanecen en la web. No se necesita acceso del bot a la base.
 
-## Etapa 2 · Implementada en la web de desarrollo
+## Integración de avatares para Nai y Claude
 
-No activar los eventos en producción hasta desplegar la web nueva y coordinar el ensayo con el responsable del bot. Se conserva el mismo POST, BOT_SECRET y GUILD_ID. No hace falta una nueva clave. El bot actual puede seguir enviando link con name y roles.
+La web live está en modo ensayo compartido. La identidad, los roles y las sesiones son reales. Probar primero el avatar en link y después member_update. Se conserva el mismo POST, BOT_SECRET y GUILD_ID. No hace falta una nueva clave. El bot actual puede seguir enviando link con name y roles.
 
 ### Nombre y foto
 
 Incluir en link, member_join y member_update la lista completa de roles actuales como cadenas, incluso si está vacía. Enviar nick (apodo de Añilist), globalName y username. La web usa el primero no vacío en ese orden y mantiene name como alternativa de compatibilidad.
 
-El bot elige el avatar del servidor, después el global y finalmente el predeterminado. Enviar en avatar una imagen estática cuadrada como cadena data:image/png;base64, seguida de los datos PNG en Base64, sin saltos de línea. Máximo 128 × 128 px y 16 KiB de imagen antes de codificar. Probar 64 × 64 si pesa demasiado. La web valida el formato y tamaño. No enviar enlaces externos, GIF ni SVG. Omitir avatar conserva la copia anterior si la descarga falla. Enviar null la elimina del perfil actual. Sin imagen se muestra una inicial.
+El bot elige el avatar de Añilist, luego el global y finalmente el predeterminado. Para usar el mismo servicio que /subirimagen, subir la foto a Firebase y enviar la URL directa de descarga en avatarUrl. También se acepta el enlace en avatar. Usar solo uno de los campos. Si se envían ambos, prevalece avatarUrl. No hace falta compartir credenciales de Firebase.
 
 ~~~json
-{"op":"link","guild":"ID_SERVIDOR","uid":"ID_USUARIO","nick":"Luz","globalName":"Luna","username":"luna","roles":["ID_ROL"]}
+{
+  "op": "link",
+  "guild": "ID_SERVIDOR",
+  "uid": "ID_USUARIO",
+  "nick": "Luz",
+  "globalName": "Luna",
+  "username": "luna",
+  "roles": ["ID_ROL"],
+  "avatarUrl": "https://firebasestorage.googleapis.com/v0/b/BUCKET/o/avatares%2Ffoto.png?alt=media&token=EJEMPLO"
+}
 ~~~
+
+- Usar la URL completa devuelta por el servicio, incluida la consulta y la codificación original. Debe responder directamente con la imagen sin cookies, redirecciones ni autorización adicional. Se admite HTTPS en firebasestorage.googleapis.com, storage.googleapis.com, subdominios de storage.googleapis.com, y dominios de proyecto web.app o firebaseapp.com. Si se usa un dominio propio, comunicar solo el host para revisarlo.
+- Se admiten PNG, JPEG, WebP y GIF de hasta 4 MiB y 16 777 216 píxeles. La web toma una miniatura PNG estática de 96 × 96 px. El enlace y su token no se guardan en el perfil ni se devuelven al navegador. La opción anterior sigue disponible en avatar como data:image/png;base64, seguida del PNG cuadrado, máximo 128 × 128 px y 16 KiB antes de codificar.
+- Si no hay cambio se puede omitir el campo. Para borrar la foto del perfil actual enviar null explícitamente. Si la descarga falla o tarda más de 3,5 segundos, la respuesta normal incorpora avatarWarning y se mantiene la última foto. Entregar el botón Participar igualmente. El bot puede reintentar la actualización más tarde con un evento nuevo.
+- Cuando alguien cambie de avatar, volver a subirlo y enviar member_update aunque se haya reutilizado el enlace. La web no consulta Firebase en segundo plano. Usar la fecha real del cambio y roles vigentes. El usuario verá el nuevo perfil al actualizar la página, sin volver a iniciar sesión.
 
 El perfil usa los datos más recientes. Cada victoria conserva una copia del nombre y del avatar disponibles al cerrarse la ronda, incluso al cambiar el perfil más tarde. Las victorias anteriores sin imagen conservan su inicial.
 
 ### Eventos de membresía
 
 ~~~json
-{"op":"member_update","guild":"ID_SERVIDOR","uid":"ID_USUARIO","eventId":"actualizacion-123","occurredAt":"2027-01-12T15:00:00.123Z","nick":"Luz","globalName":"Luna","username":"luna","roles":[]}
+{"op":"member_update","guild":"ID_SERVIDOR","uid":"ID_USUARIO","eventId":"actualizacion-123","occurredAt":"2027-01-12T15:00:00.123Z","nick":"Luz","globalName":"Luna","username":"luna","roles":["ID_ROL"],"avatarUrl":"https://storage.googleapis.com/BUCKET/avatares/nueva.png"}
 ~~~
 
 - member_update actualiza identidad y permisos. Incluir cambios globales de nombre y foto además de los del servidor. member_join restaura la participación elegible y actualiza identidad y permisos.
@@ -56,4 +70,4 @@ El perfil usa los datos más recientes. Cada victoria conserva una copia del nom
 
 ### Prueba pendiente con el compañero
 
-Usar base y entorno de ensayo independientes. Probar acceso existente y nuevo, apodo y avatar global, rol retirado durante sesión, resultados históricos, dos dispositivos, baja y regreso, baneo y desbaneo, eventos duplicados y perdidos. Confirmar que no hay fuga de datos de votos o autores entre dos miembros. Las pruebas locales no acreditan el envío de eventos del bot real.
+Ensayar los avatares en la web live con cuentas de prueba. Reservar bloqueos y expulsiones para pruebas aisladas y coordinadas porque afectan a la identidad real. Probar acceso existente y nuevo, apodo y avatar global, rol retirado durante sesión, resultados históricos, dos dispositivos, baja y regreso, baneo y desbaneo, eventos duplicados y perdidos. Confirmar que no hay fuga de datos de votos o autores entre dos miembros. Las pruebas locales no acreditan el envío de eventos del bot real.

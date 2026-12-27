@@ -490,3 +490,92 @@ test("Ensayo compartido con seis insignias, calendario del staff y reinicio aisl
   assert.deepEqual(call("read", member).personal.badges, []);
   assert.deepEqual(root.tickets, before.tickets);
 });
+
+import { prepareBotAvatar } from "./src/firebase-avatar.ts";
+import { readFileSync } from "node:fs";
+const firebasePhoto =
+  "https://firebasestorage.googleapis.com/v0/b/ejemplo.firebasestorage.app/o/avatares%2Fperfil.png?alt=media&token=solo-pruebas";
+test("Firebase por avatar o avatarUrl guarda una miniatura y congela la foto al ganar", async () => {
+  const s = initial(true);
+  s.entries.length = 6;
+  s.entries[0].author = uid;
+  const data = { ...link, avatar: firebasePhoto };
+  const result = await prepareBotAvatar(data, guild, async (url, options) => {
+    assert.equal(String(url), firebasePhoto);
+    assert.equal(options.redirect, "error");
+    assert.equal(options.credentials, "omit");
+    return new Response(readFileSync("public/anilist.png"));
+  });
+  assert.equal(result, undefined);
+  assert.match(data.avatar, /^data:image\/png;base64,/);
+  const bytes = Buffer.from(data.avatar.slice(22), "base64");
+  assert.equal(bytes.readUInt32BE(16), 96);
+  assert.ok(bytes.length <= 16384);
+  syncMember(s, data, guild, role, 1);
+  advance(s, day(22));
+  const change = {
+    ...event("member_update", 2),
+    avatarUrl: "https://storage.googleapis.com/ejemplo/otra.png",
+  };
+  assert.equal(
+    await prepareBotAvatar(
+      change,
+      guild,
+      async () => new Response(readFileSync("public/kitasan.png")),
+    ),
+    undefined,
+  );
+  syncMember(s, change, guild, role);
+  assert.notEqual(s.members[uid].avatar, data.avatar);
+  assert.equal(change.avatarUrl, undefined);
+  apply(s, "2", { op: "reveal", month: 1, slot: 1 }, day(22));
+  const v = view(s, "2", day(22)),
+    winner = v.entries[0];
+  assert.equal(winner.avatar, data.avatar);
+  assert.equal(v.profiles[winner.profileKey].avatar, change.avatar);
+  assert.ok(!JSON.stringify([s, v]).includes("solo-pruebas"));
+});
+test("La descarga fallida conserva la foto, admite el PNG anterior y no bloquea el acceso", async () => {
+  const s = initial(),
+    data = { ...link, avatar };
+  await prepareBotAvatar(data, guild);
+  syncMember(s, data, guild, role, 1);
+  for (const download of [
+    async () => new Response(null, { status: 404 }),
+    async () => new Response("no es imagen"),
+    async () => new Response(new Uint8Array(4 * 1024 * 1024 + 1)),
+    async () => {
+      throw Error("sin conexión");
+    },
+  ]) {
+    const input = { ...link, avatarUrl: firebasePhoto };
+    assert.ok(await prepareBotAvatar(input, guild, download));
+    syncMember(s, input, guild, role);
+    assert.equal(s.members[uid].avatar, avatar);
+    assert.ok(active(s, uid));
+  }
+  const clear = { ...link, avatarUrl: null };
+  await prepareBotAvatar(clear, guild);
+  syncMember(s, clear, guild, role);
+  assert.equal(s.members[uid].avatar, undefined);
+});
+test("Solo permite las descargas configuradas para el servidor correcto", async () => {
+  let calls = 0;
+  const download = async () => {
+    calls++;
+    return new Response();
+  };
+  for (const url of [
+    "https://example.org/abc",
+    "http://storage.googleapis.com/a",
+    "https://firebasestorage.googleapis.com.example.org/a",
+    "https://ejemplo.web.app:444/a",
+  ]) {
+    const data = { ...link, avatar: url };
+    assert.ok(await prepareBotAvatar(data, guild, download));
+  }
+  await assert.rejects(
+    prepareBotAvatar({ ...link, avatarUrl: firebasePhoto }, "otro", download),
+  );
+  assert.equal(calls, 0);
+});

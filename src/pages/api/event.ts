@@ -1,3 +1,4 @@
+import { prepareBotAvatar } from "../../firebase-avatar";
 import { rehearsalEnabled, rehearse, type Root } from "../../rehearsal";
 import { syncMember, sessionAction, sessionSeconds } from "../../identity";
 import type { APIRoute } from "astro";
@@ -30,6 +31,9 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       request.headers.get("authorization") === "Bearer " + env("BOT_SECRET");
     if (!bot) check(request.headers.get("origin") === url.origin);
     const input = await request.json();
+    const avatarWarning = bot
+      ? await prepareBotAvatar(input, env("GUILD_ID"))
+      : undefined;
     const practice = local && url.searchParams.get("practice") === "1";
     const file = practice ? "practice.local.json" : "rounds.local.json";
     if (!local && (!env("SUPABASE_URL") || !env("SUPABASE_SERVICE_ROLE_KEY")))
@@ -93,6 +97,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
             link: env("SITE_ORIGIN") + "/#login=" + token(a.uid, "login", 300),
           };
         } else out = { ok: true };
+        if (avatarWarning) out.avatarWarning = avatarWarning;
       } else {
         let u = practice
           ? a.asMember
