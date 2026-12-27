@@ -2,11 +2,11 @@
 
 **Objetivo.** Construir con los miembros de Añilist un challenge de 36 requisitos de anime entre enero y junio de 2027. Cada mes la web recoge propuestas y preselecciona hasta 12. Discord elige 6. Las ideas que pierden siguen disponibles en la siguiente ronda.
 
-**Estado.** Hay una aplicación Astro funcional en local con pruebas y datos ficticios. El código se gestiona en [Yoshikoich/aniversario-6](https://github.com/Yoshikoich/aniversario-6). La integración real con Discord, la base de datos alojada y el despliegue web siguen pendientes. El proyecto se llama `aniversario-6` en Git y en las direcciones web. La marca conserva la ñ.
+**Estado.** Hay una aplicación Astro funcional en local con pruebas y datos ficticios. El código se gestiona en [Yoshikoich/aniversario-6](https://github.com/Yoshikoich/aniversario-6). La web está desplegada en [Netlify](https://aniversario-6-anilist.netlify.app) con acceso restringido al equipo. Supabase está inicializado. La integración con Discord y las pruebas externas siguen pendientes. El proyecto se llama `aniversario-6` en Git y en las direcciones web. La marca conserva la ñ.
 
 ## 1. Cómo retomar el proyecto
 
-- [Guía de ejecución](README.md) · [Contrato del bot](BOT.txt) · [Esquema de Supabase](schema.sql) · [Variables sin valores](.env.example).
+- [Guía de ejecución](README.md) · [Guía del bot y acceso pendiente en Netlify](BOT.md) · [Esquema de Supabase](schema.sql) · [Variables sin valores](.env.example).
 - Desarrollo en Windows con PowerShell y Node 24 o superior. Desde la raíz del proyecto, ejecutar `npm.cmd ci` al instalar una copia nueva y `npm.cmd run dev` para iniciar. Abrir la URL que imprime Astro.
 - Sin SUPABASE_URL, el servidor de desarrollo simula enero y entra como administrador. La barra superior permite avanzar de fase. «Reiniciar prueba» reemplaza los datos locales ficticios. La hora simulada queda fija. El modo de desarrollo debe permanecer en localhost.
 - La aplicación guarda las pruebas en `event.local.json`. Recargar conserva los datos confirmados y reordena la lista. Los cambios de selección sin confirmar pueden perderse.
@@ -61,7 +61,7 @@ La lista abre directamente al entrar. Hay búsqueda, dificultad, propuestas prop
 
 **Web.** Mantener la API y las reglas, los permisos del panel, las fases, el almacenamiento y el despliegue. La clave de servicio queda en el servidor. El esquema activa RLS y restringe a los clientes directos.
 
-**Responsable del bot.** Usar el bot existente. Verificar pertenencia al servidor, obtener ID y roles desde Discord, solicitar un enlace y responder en privado. La web usa el ID estable, no una contraseña. El enlace caduca en cinco minutos y solo se canjea una vez. La sesión dura siete días. Al cambiar de dispositivo se pide otro enlace. Programar publicación de finalistas con reintentos y protección frente a duplicados. Consultar [BOT.txt](BOT.txt) para formatos exactos.
+**Responsable del bot.** Usar el bot existente. Verificar pertenencia al servidor, obtener ID y roles desde Discord, solicitar un enlace y responder en privado. La web usa el ID estable, no una contraseña. El enlace caduca en cinco minutos y solo se canjea una vez. La sesión dura siete días. Al cambiar de dispositivo se pide otro enlace. Programar publicación de finalistas con reintentos y protección frente a duplicados. Consultar [BOT.md](BOT.md) para formatos exactos.
 
 **Staff.** Gestionar duplicados y bloqueos, ajustar calendario, resolver incidencias y registrar resultados antes de cambiar de mes. El panel de cierre exige completar los 36 y confirmar. El bot y la votación definitiva de Discord todavía necesitan una prueba conjunta.
 
@@ -87,8 +87,8 @@ En una copia existente, actualizar con `git pull --ff-only` antes de empezar. Re
 - [x] Configurar el repositorio de Yoshikoich y el acceso por Git Credential Manager.
 - [ ] Definir zona horaria del evento y horas de cierre, en especial febrero. Alinear el reloj del bot con la web.
 - [ ] Crear el entorno de ensayo de Supabase y aplicar schema.sql una vez. Probar las políticas y la actualización simultánea de varias papeletas.
-- [ ] Conectar Netlify al repositorio privado, rama main. Configurar SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BOT_SECRET, GUILD_ID, ADMIN_ROLES y SITE_ORIGIN. Este último debe ser el origen HTTPS real sin barra final. Mantener secretos fuera de Git y separar ensayo de producción.
-- [ ] Entregar BOT.txt al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
+- [x] Conectar Netlify al repositorio privado en main y configurar SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SITE_ORIGIN. Este último debe ser el origen HTTPS real sin barra final. Mantener secretos fuera de Git y separar ensayo de producción.
+- [ ] Configurar BOT_SECRET, GUILD_ID y ADMIN_ROLES. Mantener la restricción de Netlify hasta autorización del propietario. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
 - [ ] Comprobar derechos de uso de los recursos gráficos para el alcance previsto. Revisar acceso a archivos estáticos, conservación de datos personales y copias de seguridad.
 
 ### Casos que necesitan revisión técnica
@@ -105,4 +105,5 @@ En una copia existente, actualizar con `git pull --ff-only` antes de empezar. Re
 Las seis pruebas automatizadas cubren anonimato y permisos, límites y devolución de cupo, papeleta definitiva y reinicio, finalistas y ganadores, participación baja y dificultad ausente. Se probaron en Chrome el envío, la votación, persistencia tras recargar, los 12 finalistas y la adaptación a móvil y escritorio. También se comprobó la compilación para Netlify. Estas pruebas locales no verifican una sesión real de Discord ni un despliegue con Supabase.
 
 **Criterio de apertura.** Hacer un ensayo privado de principio a fin con roles reales, doce o más propuestas de las tres dificultades, seis ganadores, publicación única en Discord y cambio de mes. Comprobar que cada participante ve únicamente los datos autorizados y que el equipo puede recuperar el estado de una copia de seguridad.
+
 
