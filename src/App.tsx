@@ -41,6 +41,7 @@ export default function App() {
       });
       const a = await res.json();
       if (!res.ok) {
+        if (res.status === 401) set(undefined);
         error(a.error);
         return;
       }

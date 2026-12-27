@@ -2,7 +2,7 @@
 
 **Objetivo.** Construir con los miembros de Añilist un challenge de 36 requisitos de anime entre enero y junio de 2027. Cada mes la web recoge propuestas y preselecciona hasta 12. Discord elige 6. Las ideas que pierden siguen disponibles en la siguiente ronda.
 
-**Estado.** Hay una aplicación Astro funcional en local con pruebas y datos ficticios. El código se gestiona en [Yoshikoich/aniversario-6](https://github.com/Yoshikoich/aniversario-6). La web está desplegada en [Netlify](https://aniversario-6-anilist.netlify.app) con acceso restringido al equipo. Supabase está inicializado. La integración con Discord y las pruebas externas siguen pendientes. El proyecto se llama `aniversario-6` en Git y en las direcciones web. La marca conserva la ñ.
+**Estado.** Hay una aplicación Astro funcional en local con pruebas y datos ficticios. El código se gestiona en [Yoshikoich/aniversario-6](https://github.com/Yoshikoich/aniversario-6). La web está desplegada en [Netlify](https://aniversario-6-anilist.netlify.app) con entrada pública y propuestas privadas. Se verificó el acceso con /aniversario y la distinción de roles. El proyecto se llama `aniversario-6` en Git y en las direcciones web. La marca conserva la ñ.
 
 ## 1. Cómo retomar el proyecto
 
@@ -40,6 +40,11 @@ El servidor usa UTC provisionalmente. El panel cambia los días de inicio de las
 - De 6 a 11 propuestas pasan todas. Con menos de 6 o si falta una dificultad necesaria, el staff puede añadir requisitos. Si no hay participación suficiente, administración puede cerrar manualmente y aportar por escrito los que falten hasta 36.
 - El staff registra los seis ganadores desde la web durante Discord o Resultados. No puede superar el límite por autor. La decisión sobre desempates definitivos o sustituciones pertenece al equipo de Discord.
 - Al terminar se muestra un agradecimiento, la lista de ganadores y un archivo de propuestas en lectura. No se gestiona el seguimiento individual del challenge ni un tablero de progreso.
+
+### Decisiones 57 y 58
+
+- El staff puede completar las dificultades faltantes y continuar el evento. Esta intervención no cancela las rondas siguientes.
+- Acordado, pendiente de implementación. Administración podrá elegir por ronda cualquier combinación no vacía de Fácil, Medio y Difícil. El modo normal incluye las tres. En rondas especiales se adaptará la validación del voto. Falta fijar el mínimo de votos y el tratamiento del banco de otros niveles.
 
 ## 3. Diseño y evolución
 
@@ -89,7 +94,7 @@ En una copia existente, actualizar con `git pull --ff-only` antes de empezar. Re
 - [ ] Crear el entorno de ensayo de Supabase y aplicar schema.sql una vez. Probar las políticas y la actualización simultánea de varias papeletas.
 - [x] Conectar Netlify al repositorio privado en main y configurar SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SITE_ORIGIN. Este último debe ser el origen HTTPS real sin barra final. Mantener secretos fuera de Git y separar ensayo de producción.
 - [x] Configurar BOT_SECRET, GUILD_ID y ADMIN_ROLES en producción en Netlify. El secreto está protegido y los IDs tienen el formato previsto.
-- [ ] Validar la integración con el bot real. Mantener la restricción de Netlify hasta autorización del propietario. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
+- [ ] Validar la publicación de finalistas con el bot real. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
 - [ ] Comprobar derechos de uso de los recursos gráficos para el alcance previsto. Revisar acceso a archivos estáticos, conservación de datos personales y copias de seguridad.
 
 ### Casos que necesitan revisión técnica

@@ -106,7 +106,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           if (!ticket || ticket.kind !== (login ? "login" : "session"))
             return reply(
               {
-                error: "Solicita un enlace nuevo al bot de Añilist en Discord.",
+                error: "Para iniciar sesión, escribe /aniversario en el servidor de Discord de Añilist y pulsa «Participar» en la respuesta del bot.",
               },
               401,
             );

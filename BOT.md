@@ -2,11 +2,9 @@
 
 **Estado actual** — El sitio de producción es [aniversario-6-anilist.netlify.app](https://aniversario-6-anilist.netlify.app). La rama `main` de `Yoshikoich/aniversario-6` alimenta Netlify. La aplicación usa Supabase desde el servidor. El código de la API está en [src/pages/api/event.ts](src/pages/api/event.ts) y las reglas en [PLAN.md](PLAN.md).
 
-## Pendiente de autorización del propietario · Visibilidad de Netlify
+## Acceso en producción
 
-**Mantener el sitio privado por ahora.** No modificar la visibilidad, deshabilitar controles de acceso ni publicar mensajes de prueba en el servidor por iniciativa propia. La persona propietaria decidirá cuándo abrir el acceso.
-
-Netlify exige actualmente una sesión del equipo para todo el sitio, incluida la ruta `/api/event`. Un administrador con sesión de Netlify puede ver la pantalla de Añilist mientras que el bot y un miembro normal de Discord reciben una página HTML de inicio de sesión. El secreto del bot solo sirve cuando la petición llega al servidor de Añilist.
+La entrada es pública y las vistas previas siguen restringidas. Para iniciar sesión, escribir /aniversario en Discord y pulsar «Participar». Los datos requieren sesión. El equipo probó el acceso con y sin rol de administración.
 
 | Respuesta | Qué significa | Acción |
 |---|---|---|
@@ -14,7 +12,6 @@ Netlify exige actualmente una sesión del equipo para todo el sitio, incluida la
 | HTTP 401 con JSON al abrir la web sin sesión de Añilist | La aplicación pide un enlace válido de Discord | Es el resultado esperado para una visita sin sesión cuando Netlify permite llegar a la web. |
 | HTTP 400 con JSON en una operación del bot | Se rechazó la solicitud | Comprobar cabeceras, operación, servidor y configuración de ambos extremos. |
 
-Cuando el propietario autorice el cambio, revisar con él la visibilidad de **producción** en el [panel de Netlify](https://app.netlify.com/projects/aniversario-6-anilist). El objetivo es que los miembros puedan cargar la pantalla de entrada y el bot pueda llamar a la API sin cuenta de Netlify. Mantener privados el repositorio, la base de datos y los datos de participantes. Conservar la validación de sesión y roles en el servidor. Al abrir producción, el HTML y las imágenes podrán ser accesibles públicamente. Revisar por separado las vistas previas.
 
 ## Configuración que debe coordinar el equipo
 
@@ -52,7 +49,7 @@ La respuesta contiene `month`, `phase` e `items`. Cada elemento incluye `id`, `t
 
 El calendario inicial usa UTC. Días 1–17 para envíos, 18–24 para prevotación, 25 para finalistas y 26–28 para votar en Discord. El panel permite modificar fechas. Consultar el día 25 y publicar solo durante la fase `Finalistas` con entre 6 y 12 elementos. Guardar el ID del mensaje por evento y mes para evitar duplicados tras reinicios. Avisar al staff ante incidencias. El staff registra los seis ganadores en la web antes del cambio de mes, incluido febrero. Acordar el mecanismo de voto de Discord y los desempates antes del lanzamiento.
 
-## Prueba conjunta cuando se autorice el acceso
+## Prueba conjunta
 
 - [ ] Desde una ventana privada, verificar que se ve la entrada y que no se pueden consultar propuestas sin sesión.
 - [ ] Probar un enlace efímero, comprobar el dominio nuevo y confirmar que el mismo enlace no se puede reutilizar.
