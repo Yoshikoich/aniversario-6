@@ -38,11 +38,11 @@ Implementada en la rama de trabajo. La versión anterior de producción aún ten
 4. Una papeleta por usuario y mes. Se empieza de cero en cada ronda. El orden de la lista cambia al recargar. Los recuentos se ocultan durante la votación. No hay cuotas de ganadores por dificultad.
 5. Ordenar por votos descendentes. Se baraja antes de la ordenación estable para sortear empates, incluidos los ceros. Si nadie vota se sortean los seis. Si solo cuatro recibieron votos y son elegibles, completar las dos plazas entre los restantes.
 6. Máximo tres victorias personales en todo el evento, incluso en un mes. Se eligen las mejor clasificadas hasta el límite y se continúa con las siguientes elegibles. Tras la tercera, retirar las propuestas restantes del autor. La identidad colectiva staff queda exenta en esta implementación para permitir completar el evento.
-7. Guardar resultados y nombre del ganador al resolver. Las personas revelan por separado cada mes desde su cuenta. Antes de pulsar «Revelar ganadores», la API omite las ganadoras de esa ronda y oculta el listado de resultados de ese mes. El confeti respeta la preferencia de movimiento reducido. Se conservan los resultados al recargar.
+7. Guardar resultados y nombre del ganador al resolver. Las personas revelan por separado cada mes desde su cuenta. Antes de pulsar «Revelar ganadores», la API omite las ganadoras de esa ronda y oculta el listado de resultados de ese mes. El confeti respeta la preferencia de movimiento reducido. La primera revelación se guarda por usuario. Al recargar o cambiar de sección, la interfaz vuelve a ocultar incluso los meses ya revelados. Se pueden volver a abrir y cerrar sin repetir el confeti.
 
 ### Interfaz que ya existe
 
-Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, mes y ganadoras. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. Controles de administración arriba. El saludo usa el nombre recibido. Esta entrega conserva la lista como entrada mientras se implementa Inicio.
+Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, mes y ganadoras. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. Controles de administración arriba. El saludo usa el nombre recibido. Inicio es la entrada predeterminada. La lista completa se abre desde Propuestas.
 
 ## Etapa 2 · Identidad, sesiones y pertenencia
 
@@ -55,7 +55,7 @@ Acordada y pendiente, salvo el acceso existente. Mantener /aniversario, enlace p
 
 ## Etapa 3 · Inicio y anuncios
 
-Diseño aprobado en maqueta, aún pendiente de integrar. Menú superior únicamente Inicio y Propuestas. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y últimos seis ganadores con enlace «Ver camino». Ningún anuncio o ganador se carga públicamente sin sesión.
+Primera versión integrada con aviso automático según la fase, calendario, reglamento, ronda y resultados plegables. Quedan pendientes el editor de anuncios, el carrusel y los perfiles. Menú superior únicamente Inicio y Propuestas. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y últimos seis ganadores con enlace «Ver camino». Ningún anuncio o ganador se carga públicamente sin sesión.
 
 - Administración crea, edita, elimina y programa con fecha y hora argentina. Caducidad opcional. Al vencer desaparece de Inicio y permanece en el archivo administrativo.
 - Editor visual con formato, enlaces e imágenes opcionales. Adjuntar por URL, archivo, pegado o arrastre. Previsualizar y quitar antes de publicar. Las cargas propias irán a Supabase Storage privado. Validar tipo y tamaño, restringir URL y sanear el contenido antes de mostrarlo.

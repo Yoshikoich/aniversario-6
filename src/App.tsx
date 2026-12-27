@@ -46,6 +46,18 @@ export default function App() {
     [text, write] = useState(""),
     [busy, wait] = useState(false),
     [seconds, tick] = useState(0);
+  const [opened, setOpened] = useState<number[]>([]);
+  const [home, setHome] = useState(true);
+  useEffect(() => {
+    const sync = () => {
+      setHome(location.hash !== "#propuestas");
+      setOpened([]);
+      filter(-1);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [round, setRound] = useState(1);
   const dialog = useRef<HTMLDialogElement>(null),
     started = useRef(false),
@@ -71,7 +83,9 @@ export default function App() {
         (x: any, y: any) => order.current.get(x.id)! - order.current.get(y.id)!,
       );
       set(a);
+      if (op === "reset") setOpened([]);
       if (op === "reveal") {
+        setOpened((old) => [...old, (fields as { month: number }).month]);
         search("");
         dif(-1);
         filter(3);
@@ -146,7 +160,20 @@ export default function App() {
         </main>
       </>
     );
-  const { entries, p, m } = data,
+  const { p, m } = data,
+    resultsMonths = [
+      ...new Set([
+        ...data.pending,
+        ...data.entries.flatMap((x) => (x.won ? [x.won] : [])),
+      ]),
+    ].sort((a, b) => b - a),
+    hidden = resultsMonths.filter((n) => !opened.includes(n)),
+    conceal =
+      (p === "Resultados" && hidden.includes(m)) ||
+      (p === "Archivo" && hidden.length > 0),
+    entries = data.entries.filter((x) =>
+      x.won ? opened.includes(x.won) : !conceal,
+    ),
     staff = admin && data.admin,
     voting = p === "Votación",
     locked = !!data.votes.length,
@@ -179,6 +206,63 @@ export default function App() {
       norm(x.t).includes(norm(q)) &&
       (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m, !!x.won][f]),
   );
+  const pending = resultsMonths.map((month) => (
+    <div className="panel" key={month}>
+      <strong>Resultados de {months[month - 1].toLowerCase()}</strong>
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() => {
+          if (opened.includes(month)) {
+            setOpened((old) => old.filter((n) => n !== month));
+            filter(-1);
+          } else if (data.pending.includes(month)) send("reveal", { month });
+          else {
+            setOpened((old) => [...old, month]);
+            search("");
+            dif(-1);
+            filter(3);
+          }
+        }}
+      >
+        {opened.includes(month)
+          ? "Ocultar resultados"
+          : data.pending.includes(month)
+            ? "Revelar ganadores"
+            : "Ver resultados"}
+      </button>
+    </div>
+  ));
+  const monthName = months[m - 1].toLowerCase();
+  const headline = editing
+    ? "¡Propón los retos de " + monthName + "!"
+    : voting
+      ? "¡Elige los retos de " + monthName + "!"
+      : archive
+        ? "¡Gracias por participar!"
+        : p === "Resultados"
+          ? "Terminó la ronda de " + monthName
+          : p === "Próximamente"
+            ? "¡Se acerca el Añiversario!"
+            : "Ronda en pausa";
+  const summary = editing
+    ? "Envía hasta tres requisitos de anime este mes. Tienes hasta el 21 de " +
+      monthName +
+      "."
+    : voting
+      ? "Vota del 22 al 28 de " +
+        monthName +
+        ". Elige de tres a seis propuestas, al menos una de cada dificultad habilitada."
+      : archive
+        ? "El archivo reúne los retos elegidos durante el Añiversario."
+        : p === "Resultados"
+          ? "Los resultados ya están disponibles. Tú decides cuándo abrirlos."
+          : p === "Próximamente"
+            ? "Empezamos el 1 de enero de 2027. Seis meses para elegir 36 retos de anime."
+            : "El equipo está revisando los requisitos disponibles.";
+  const revealed = [
+    ...new Set(entries.flatMap((x) => (x.won ? [x.won] : []))),
+  ].sort((a, b) => b - a);
   const choose = (id: string) => {
     error("");
     if (ids.includes(id)) pick(ids.filter((x) => x !== id));
@@ -192,6 +276,14 @@ export default function App() {
         <img alt="" className="companion left" src="/kitasan.png" />
         <main>
           {" "}
+          <div className="siteTabs" role="navigation" aria-label="Principal">
+            <a href="#inicio" aria-current={home ? "page" : undefined}>
+              Inicio
+            </a>
+            <a href="#propuestas" aria-current={!home ? "page" : undefined}>
+              Propuestas
+            </a>
+          </div>
           <div className="toolbar">
             <strong>Hola, {data.name}</strong>
             {data.admin && (
@@ -248,193 +340,246 @@ export default function App() {
                 (Math.floor(seconds / 60) % 60) +
                 " min"}
           </div>
-          <div className="row">
-            <h1>{archive ? "¡Gracias por participar!" : "Propuestas"}</h1>
-            {(editing || (staff && p === "Falta una dificultad")) && (
-              <button className="primary" onClick={() => show("new")}>
-                ＋ Proponer
-              </button>
-            )}
-            {voting && (
-              <aside>
-                <div>
-                  <div id="hearts">
-                    {[
-                      ...data.levels,
-                      ...Array(6 - data.levels.length).fill(3),
-                    ].map((n, i) => (
-                      <i
-                        key={i}
-                        style={{ "--c": colors[n] } as any}
-                        className={
-                          (
-                            i < data.levels.length
-                              ? missing.includes(levels[n])
-                              : i >= ids.length + missing.length
-                          )
-                            ? "empty"
-                            : ""
-                        }
-                      />
+          {home ? (
+            <div className="homepage">
+              <div className="homegrid">
+                <section>
+                  <h1>Anuncios</h1>
+                  <div className="festival">
+                    <strong>✦ Añilist · 6.º Añiversario</strong>
+                    <h2>{headline}</h2>
+                    <p>{summary}</p>
+                  </div>
+                  <details>
+                    <summary>Calendario del Añiversario</summary>De enero a
+                    junio de 2027. Envíos del 1 al 21 y votación del 22 al 28,
+                    en horario de Argentina.
+                  </details>
+                  <details>
+                    <summary>Reglamento</summary>Solo anime. Puedes enviar tres
+                    propuestas al mes y seis en total. Las propuestas son
+                    anónimas hasta ganar. Cada mes se eligen seis retos y cada
+                    participante puede ganar hasta tres veces en todo el evento.
+                    Los empates se resuelven por sorteo.
+                  </details>
+                </section>
+                <section className="roundInfo">
+                  <strong>✦ Ronda {m} de 6</strong>
+                  <h2>{months[m - 1]} 2027</h2>
+                  <p>{p}</p>
+                  <div>
+                    {data.levels.map((i) => (
+                      <span key={i} style={{ color: colors[i] }}>
+                        {levels[i]}
+                      </span>
                     ))}
                   </div>
-                  <small id="hint">
-                    {locked
-                      ? "Votación definitiva"
-                      : missing.length
-                        ? "Falta " + missing.join(" · ")
-                        : ids.length < 3
-                          ? "Elige al menos 3"
-                          : 6 - ids.length + " votos libres"}
-                  </small>
-                </div>
-                <button
-                  className="primary"
-                  disabled={locked || busy}
-                  onClick={() =>
-                    missing.length
-                      ? error("Falta " + missing.join(" · "))
-                      : ids.length < 3
-                        ? error("Selecciona al menos tres requisitos.")
-                        : show("vote")
-                  }
-                >
-                  {locked ? "Votos enviados" : "Confirmar votos"}
-                </button>
-              </aside>
-            )}
-          </div>
-          {(editing || voting) && (
-            <p className="my-3">
-              Dificultades del mes ·{" "}
-              {data.levels.map((n) => levels[n]).join(" · ")}
-            </p>
-          )}
-          {!voting && (
-            <p className="mt-3 text-amber-100">
-              {archive
-                ? "Retos ganadores y archivo del Añiversario"
-                : editing
-                  ? "Envíos abiertos · Votación del 22 al 28 (Argentina)"
-                  : p === "Cierre pendiente"
-                    ? "No hay seis plazas elegibles. El staff completará los retos pendientes."
-                    : p}
-            </p>
-          )}
-          {data.pending.map((month) => (
-            <div className="panel" key={month}>
-              <strong>
-                ¡Resultados de {months[month - 1].toLowerCase()} disponibles!
-              </strong>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => send("reveal", { month })}
-              >
-                Revelar ganadores
-              </button>
-            </div>
-          ))}
-          {archive && (
-            <ol className="panel">
-              {entries
-                .filter((x) => x.won)
-                .sort((a, b) => a.won! - b.won!)
-                .map((x) => (
-                  <li key={x.id}>
-                    {months[x.won! - 1]} · {x.t} — {x.author}
-                  </li>
-                ))}
-            </ol>
-          )}
-          <nav>
-            <input
-              type="search"
-              aria-label="Buscar requisito"
-              placeholder="⌕  Buscar requisito"
-              value={q}
-              onChange={(e) => search(e.target.value)}
-            />
-            {[
-              levels,
-              ["Mis propuestas", "Mis votos", "Este mes", "Ganadoras"],
-            ].map((a, i) => (
-              <select
-                key={i}
-                aria-label={["Dificultad", "Filtros"][i]}
-                value={[d, f][i]}
-                onChange={(e) => [dif, filter][i](+e.target.value)}
-              >
-                <option value="-1">{["Dificultad", "Filtros"][i]}</option>
-                {options(a)}
-              </select>
-            ))}
-          </nav>
-          <section id="cards" className="list">
-            {!list.length && (
-              <p>
-                {data.pending.length && (archive || p === "Resultados")
-                  ? "Revela los resultados para ver los retos."
-                  : "Sin propuestas para esta selección."}
-              </p>
-            )}
-            {list.map((x) => (
-              <article
-                key={x.id}
-                className={ids.includes(x.id) ? "chosen" : ""}
-              >
-                <div>
-                  {x.supplement ? (
-                    <b>Staff</b>
-                  ) : (
-                    <>
-                      <b style={{ background: colors[x.d] }}>{levels[x.d]}</b>
-                    </>
-                  )}
-                </div>
+                  <a className="primary" href="#propuestas">
+                    {voting && !locked ? "Ir a votar" : "Ver propuestas"} →
+                  </a>
+                </section>
+              </div>
+              <h2>Resultados</h2>
+              {pending}
+              {!pending.length && !revealed.length && (
                 <p>
-                  {x.t}
-                  {x.won && (
-                    <small>
-                      ★ {x.author} · {months[x.won - 1]}
-                    </small>
-                  )}
-                  {x.count !== undefined && (!x.won || x.won === m) && (
-                    <small>{x.count} votos</small>
-                  )}
+                  Aquí podrás revelar los seis retos cuando termine la primera
+                  ronda.
                 </p>
-                <div className={editing && (x.mine || staff) ? "own" : ""}>
-                  {x.won ? null : voting ? (
-                    <button
-                      className="vote"
-                      disabled={locked}
-                      aria-pressed={ids.includes(x.id)}
-                      onClick={() => choose(x.id)}
-                    >
-                      {ids.includes(x.id) ? "✓ Elegido" : "♡ Votar"}
-                    </button>
-                  ) : editing && (x.mine || staff) ? (
-                    <>
-                      <button onClick={() => show(x.id)}>Editar</button>
-                      <button
-                        onClick={() => {
-                          if (confirm("¿Retirar esta propuesta?"))
-                            send("remove", { id: x.id });
-                        }}
-                      >
-                        Retirar
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-                {staff && (
-                  <small className="admin">
-                    Autor · {x.author} ({x.uid})
-                  </small>
+              )}
+              {revealed.map((month) => (
+                <section className="homeWins" key={month}>
+                  <h3>{months[month - 1]}</h3>
+                  {entries
+                    .filter((x) => x.won === month)
+                    .map((x) => (
+                      <div key={x.id}>
+                        <strong>★ {x.author}</strong> {x.t}
+                      </div>
+                    ))}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="row">
+                <h1>{archive ? "¡Gracias por participar!" : "Propuestas"}</h1>
+                {(editing || (staff && p === "Falta una dificultad")) && (
+                  <button className="primary" onClick={() => show("new")}>
+                    ＋ Proponer
+                  </button>
                 )}
-              </article>
-            ))}
-          </section>
+                {voting && (
+                  <aside>
+                    <div>
+                      <div id="hearts">
+                        {[
+                          ...data.levels,
+                          ...Array(6 - data.levels.length).fill(3),
+                        ].map((n, i) => (
+                          <i
+                            key={i}
+                            style={{ "--c": colors[n] } as any}
+                            className={
+                              (
+                                i < data.levels.length
+                                  ? missing.includes(levels[n])
+                                  : i >= ids.length + missing.length
+                              )
+                                ? "empty"
+                                : ""
+                            }
+                          />
+                        ))}
+                      </div>
+                      <small id="hint">
+                        {locked
+                          ? "Votación definitiva"
+                          : missing.length
+                            ? "Falta " + missing.join(" · ")
+                            : ids.length < 3
+                              ? "Elige al menos 3"
+                              : 6 - ids.length + " votos libres"}
+                      </small>
+                    </div>
+                    <button
+                      className="primary"
+                      disabled={locked || busy}
+                      onClick={() =>
+                        missing.length
+                          ? error("Falta " + missing.join(" · "))
+                          : ids.length < 3
+                            ? error("Selecciona al menos tres requisitos.")
+                            : show("vote")
+                      }
+                    >
+                      {locked ? "Votos enviados" : "Confirmar votos"}
+                    </button>
+                  </aside>
+                )}
+              </div>
+              {(editing || voting) && (
+                <p className="my-3">
+                  Dificultades del mes ·{" "}
+                  {data.levels.map((n) => levels[n]).join(" · ")}
+                </p>
+              )}
+              {!voting && (
+                <p className="mt-3 text-amber-100">
+                  {archive
+                    ? "Retos ganadores y archivo del Añiversario"
+                    : editing
+                      ? "Envíos abiertos · Votación del 22 al 28 (Argentina)"
+                      : p === "Cierre pendiente"
+                        ? "No hay seis plazas elegibles. El staff completará los retos pendientes."
+                        : p}
+                </p>
+              )}
+              {pending}
+              {archive && (
+                <ol className="panel">
+                  {entries
+                    .filter((x) => x.won)
+                    .sort((a, b) => a.won! - b.won!)
+                    .map((x) => (
+                      <li key={x.id}>
+                        {months[x.won! - 1]} · {x.t} — {x.author}
+                      </li>
+                    ))}
+                </ol>
+              )}
+              <nav>
+                <input
+                  type="search"
+                  aria-label="Buscar requisito"
+                  placeholder="⌕  Buscar requisito"
+                  value={q}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {[
+                  levels,
+                  ["Mis propuestas", "Mis votos", "Este mes", "Ganadoras"],
+                ].map((a, i) => (
+                  <select
+                    key={i}
+                    aria-label={["Dificultad", "Filtros"][i]}
+                    value={[d, f][i]}
+                    onChange={(e) => [dif, filter][i](+e.target.value)}
+                  >
+                    <option value="-1">{["Dificultad", "Filtros"][i]}</option>
+                    {options(a)}
+                  </select>
+                ))}
+              </nav>
+              <section id="cards" className="list">
+                {!list.length && (
+                  <p>
+                    {conceal
+                      ? "Revela los resultados para ver los retos."
+                      : "Sin propuestas para esta selección."}
+                  </p>
+                )}
+                {list.map((x) => (
+                  <article
+                    key={x.id}
+                    className={ids.includes(x.id) ? "chosen" : ""}
+                  >
+                    <div>
+                      {x.supplement ? (
+                        <b>Staff</b>
+                      ) : (
+                        <>
+                          <b style={{ background: colors[x.d] }}>
+                            {levels[x.d]}
+                          </b>
+                        </>
+                      )}
+                    </div>
+                    <p>
+                      {x.t}
+                      {x.won && (
+                        <small>
+                          ★ {x.author} · {months[x.won - 1]}
+                        </small>
+                      )}
+                      {x.count !== undefined && (!x.won || x.won === m) && (
+                        <small>{x.count} votos</small>
+                      )}
+                    </p>
+                    <div className={editing && (x.mine || staff) ? "own" : ""}>
+                      {x.won ? null : voting ? (
+                        <button
+                          className="vote"
+                          disabled={locked}
+                          aria-pressed={ids.includes(x.id)}
+                          onClick={() => choose(x.id)}
+                        >
+                          {ids.includes(x.id) ? "✓ Elegido" : "♡ Votar"}
+                        </button>
+                      ) : editing && (x.mine || staff) ? (
+                        <>
+                          <button onClick={() => show(x.id)}>Editar</button>
+                          <button
+                            onClick={() => {
+                              if (confirm("¿Retirar esta propuesta?"))
+                                send("remove", { id: x.id });
+                            }}
+                          >
+                            Retirar
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                    {staff && (
+                      <small className="admin">
+                        Autor · {x.author} ({x.uid})
+                      </small>
+                    )}
+                  </article>
+                ))}
+              </section>
+            </>
+          )}
           <dialog ref={dialog} onCancel={() => open("")}>
             <form
               key={mode}

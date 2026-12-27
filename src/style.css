@@ -808,3 +808,117 @@ article p {
     display: none;
   }
 }
+.siteTabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 14px;
+}
+.siteTabs a {
+  padding: 4px 0 9px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #d4bfb6;
+  text-decoration: none;
+}
+.siteTabs a[aria-current],
+.siteTabs a:hover {
+  color: #ffcf84;
+  border-bottom: 3px solid #ee3549;
+}
+.homegrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.homepage h2 {
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 800;
+  line-height: 1.18;
+  margin: 12px 0;
+}
+.homepage strong,
+.homeWins h3 {
+  color: #ffcc83;
+}
+.festival,
+.roundInfo,
+.homeWins {
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid #62353a;
+  background: #22191d;
+}
+.festival {
+  margin: 12px 0;
+  background:
+    linear-gradient(90deg, #611328 2%, #571124 42%, transparent 87%),
+    url("/festival.svg") right center/auto 100% no-repeat,
+    #561323;
+}
+.festival h2,
+.festival p {
+  max-width: 62%;
+  text-shadow: 1px 2px 4px #39091a;
+}
+.homepage details,
+.homeWins div {
+  padding: 14px 0;
+  border-bottom: 1px solid #51353a;
+}
+.homepage summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: #ffe5bd;
+}
+.roundInfo {
+  align-self: start;
+  margin-top: clamp(52px, 5vw, 72px);
+  border-top: 3px solid #efa646;
+  background: linear-gradient(140deg, #392329, #1d171a);
+}
+.roundInfo span {
+  display: inline-block;
+  margin: 15px 8px 20px 0;
+  font-weight: bold;
+}
+.roundInfo a {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 10px;
+  padding: 12px;
+}
+.homeWins {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.homeWins strong {
+  display: inline-block;
+  margin-right: 12px;
+}
+@media (max-width: 820px) {
+  .homegrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .roundInfo {
+    margin: 0;
+  }
+  .festival,
+  .roundInfo {
+    padding: 16px;
+  }
+  .festival {
+    background-size:
+      100% 100%,
+      58% auto;
+  }
+  .festival h2,
+  .festival p {
+    max-width: 72%;
+  }
+  .festival p {
+    font-size: 14px;
+  }
+}
