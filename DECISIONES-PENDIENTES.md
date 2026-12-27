@@ -5,7 +5,7 @@ El [plan](PLAN.md) recoge los acuerdos. La [guía del bot](BOT.md) distingue el 
 ## Decisiones cerradas
 
 - Seis ganadores mensuales en la web. Sorteo directo en empates. Se eliminan Top 12 y votación final en Discord.
-- Meses con dificultades configurables, tres votos mínimos y al menos uno por dificultad habilitada. Revelación individual persistente.
+- Meses con dificultades configurables, tres votos mínimos y al menos uno por dificultad habilitada. Cada farolillo revela un solo reto por clic.
 - Conservar propuestas de miembros inactivos. Suspender la participación al salir y recuperarla al volver si sigue abierta. Reactivación manual tras baneo.
 - Inicio y Propuestas en el menú. Perfil, anuncios, camino y recuerdos históricos conforme al plan. Sin estadísticas.
 
@@ -20,4 +20,4 @@ El [plan](PLAN.md) recoge los acuerdos. La [guía del bot](BOT.md) distingue el 
 
 ## Registro de pruebas de la primera etapa
 
-Se probaron las reglas con Node y se compiló Astro para Netlify. En Chrome local, con datos ficticios, se probaron anchos de 390 y 1440 px, una ronda Fácil y Difícil, la confirmación de tres votos y la revelación de seis ganadores con recarga. Queda el ensayo integral de la rama con Discord, Netlify y Supabase antes de publicarla.
+Se probaron las reglas con Node y se compiló Astro para Netlify. En Chrome local, con datos ficticios, se probaron anchos de 390 y 1440 px, una ronda Fácil y Difícil, la confirmación de tres votos y la apertura independiente de farolillos con cambio de sección y recarga. Queda el ensayo integral de la rama con Discord, Netlify y Supabase antes de publicarla.

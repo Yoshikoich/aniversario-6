@@ -80,7 +80,22 @@ test("Siete propuestas, empate a cero y revelación independiente persistente", 
   assert.deepEqual(v.entries, []);
   let ids = winners(s).map((x) => x.id);
   assert.equal(ids.length, 6);
-  apply(s, "2", { op: "reveal", month: 1 }, day(29));
+  for (const slot of [0, 7, 1.5, undefined])
+    assert.throws(() =>
+      apply(s, "2", { op: "reveal", month: 1, slot }, day(29)),
+    );
+  for (const slot of [4, 4, 2, 1, 6, 5, 3]) {
+    apply(s, "2", { op: "reveal", month: 1, slot }, day(29));
+    const partial = view(s, "2", day(29));
+    const opened = partial.entries.filter((x) => x.won);
+    assert.equal(opened.find((x) => x.slot === slot).id, ids[slot - 1]);
+    if (slot === 4) assert.equal(opened.length, 1);
+    if (slot !== 3) {
+      assert.deepEqual(partial.pending, [1]);
+      assert.equal(partial.entries.length, opened.length);
+      assert.ok(partial.entries.every((x) => x.count === undefined));
+    }
+  }
   for (const member of Object.values(s.members)) member.name = "Actualizado";
   let copy = JSON.parse(JSON.stringify(s));
   assert.deepEqual(
@@ -90,7 +105,9 @@ test("Siete propuestas, empate a cero y revelación independiente persistente", 
     ids,
   );
   assert.deepEqual(view(copy, "3", day(30)).entries, []);
-  assert.throws(() => apply(copy, "3", { op: "reveal", month: 2 }, day(30)));
+  assert.throws(() =>
+    apply(copy, "3", { op: "reveal", month: 2, slot: 1 }, day(30)),
+  );
 });
 test("Respeta los votos positivos y sortea las plazas restantes", () => {
   let s = initial(true),

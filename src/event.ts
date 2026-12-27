@@ -17,7 +17,7 @@ export type State = {
   entries: Entry[];
   ballots: Record<string, string[]>;
   rounds?: Record<number, number[]>;
-  reveals?: Record<string, number[]>;
+  revealedIds?: Record<string, string[]>;
 
   closed: boolean;
   day: number;
@@ -159,11 +159,11 @@ export function apply(s: State, u: string, a: any, now: Date) {
     admin = member.admin;
   if (a.op === "read") return;
   if (a.op === "reveal") {
-    check(
-      Number.isInteger(a.month) && s.entries.some((x) => x.won === a.month),
-    );
-    const seen = ((s.reveals ??= {})[u] ??= []);
-    if (!seen.includes(a.month)) seen.push(a.month);
+    check(Number.isInteger(a.month) && Number.isInteger(a.slot));
+    const winner = s.entries.filter((x) => x.won === a.month)[a.slot - 1];
+    check(winner);
+    const seen = ((s.revealedIds ??= {})[u] ??= []);
+    if (!seen.includes(winner.id)) seen.push(winner.id);
     return;
   }
   check(p !== "Archivo");
@@ -289,13 +289,22 @@ export function view(s: State, u: string, now: Date) {
   const phase = advance(s, now),
     { p, m } = phase,
     admin = member.admin;
-  const seen = s.reveals?.[u] ?? [],
-    winners = s.entries.filter((x) => x.won);
+  const seen = new Set(s.revealedIds?.[u] ?? []);
+  const winners = s.entries.filter((x) => x.won);
   const months = [...new Set(winners.map((x) => x.won!))].sort();
+  const slots = new Map<string, number>();
+  const roundsWithResults = months.map((month) => {
+    const group = winners.filter((x) => x.won === month);
+    group.forEach((x, i) => slots.set(x.id, i + 1));
+    return { month, size: group.length };
+  });
+  const pending = months.filter((n) =>
+    winners.some((x) => x.won === n && !seen.has(x.id)),
+  );
   const levels = difficulties(s, m);
   const hidePool =
-    (p === "Resultados" && !seen.includes(m)) ||
-    (p === "Archivo" && months.some((n) => !seen.includes(n)));
+    (p === "Resultados" && pending.includes(m)) ||
+    (p === "Archivo" && pending.length > 0);
   const available = new Set(eligible(s, m));
   const results = tally(s, m);
   return {
@@ -304,7 +313,8 @@ export function view(s: State, u: string, now: Date) {
     admin,
     name: member.name,
     levels,
-    pending: months.filter((n) => !seen.includes(n)),
+    pending,
+    roundsWithResults,
     winnerTotal: winners.length,
     rounds: admin
       ? Array.from({ length: 6 }, (_, i) => ({
@@ -318,7 +328,7 @@ export function view(s: State, u: string, now: Date) {
     entries: s.entries
       .filter((r) =>
         r.won
-          ? seen.includes(r.won)
+          ? seen.has(r.id)
           : !hidePool && (p === "Archivo" || available.has(r)),
       )
       .map((r) => ({
@@ -327,6 +337,7 @@ export function view(s: State, u: string, now: Date) {
         d: r.d,
         m: r.m,
         won: r.won,
+        slot: slots.get(r.id),
         supplement: r.supplement,
         mine: r.author === u,
         author: r.won
@@ -336,7 +347,7 @@ export function view(s: State, u: string, now: Date) {
             : undefined,
         uid: admin ? r.author : undefined,
         count:
-          p === "Resultados" && seen.includes(m) && (!r.won || r.won === m)
+          p === "Resultados" && !hidePool && (!r.won || r.won === m)
             ? (results.get(r.id) ?? 0)
             : undefined,
       })),

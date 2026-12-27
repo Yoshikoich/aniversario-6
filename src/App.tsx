@@ -46,7 +46,7 @@ export default function App() {
     [text, write] = useState(""),
     [busy, wait] = useState(false),
     [seconds, tick] = useState(0);
-  const [opened, setOpened] = useState<number[]>([]);
+  const [opened, setOpened] = useState<string[]>([]);
   const [home, setHome] = useState(true);
   useEffect(() => {
     const sync = () => {
@@ -85,10 +85,8 @@ export default function App() {
       set(a);
       if (op === "reset") setOpened([]);
       if (op === "reveal") {
-        setOpened((old) => [...old, (fields as { month: number }).month]);
-        search("");
-        dif(-1);
-        filter(3);
+        const { month, slot } = fields as { month: number; slot: number };
+        setOpened((old) => [...old, month + "-" + slot]);
         celebrate();
       }
       pick(a.votes);
@@ -161,18 +159,17 @@ export default function App() {
       </>
     );
   const { p, m } = data,
-    resultsMonths = [
-      ...new Set([
-        ...data.pending,
-        ...data.entries.flatMap((x) => (x.won ? [x.won] : [])),
-      ]),
-    ].sort((a, b) => b - a),
-    hidden = resultsMonths.filter((n) => !opened.includes(n)),
+    resultsMonths = [...data.roundsWithResults].reverse(),
+    hidden = resultsMonths.filter(({ month, size }) =>
+      Array.from({ length: size }, (_, i) => month + "-" + (i + 1)).some(
+        (key) => !opened.includes(key),
+      ),
+    ),
     conceal =
-      (p === "Resultados" && hidden.includes(m)) ||
+      (p === "Resultados" && hidden.some((r) => r.month === m)) ||
       (p === "Archivo" && hidden.length > 0),
     entries = data.entries.filter((x) =>
-      x.won ? opened.includes(x.won) : !conceal,
+      x.won ? opened.includes(x.won + "-" + x.slot) : !conceal,
     ),
     staff = admin && data.admin,
     voting = p === "Votación",
@@ -206,32 +203,55 @@ export default function App() {
       norm(x.t).includes(norm(q)) &&
       (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m, !!x.won][f]),
   );
-  const pending = resultsMonths.map((month) => (
-    <div className="panel" key={month}>
-      <strong>Resultados de {months[month - 1].toLowerCase()}</strong>
-      <button
-        className="primary"
-        disabled={busy}
-        onClick={() => {
-          if (opened.includes(month)) {
-            setOpened((old) => old.filter((n) => n !== month));
-            filter(-1);
-          } else if (data.pending.includes(month)) send("reveal", { month });
-          else {
-            setOpened((old) => [...old, month]);
-            search("");
-            dif(-1);
-            filter(3);
-          }
-        }}
-      >
-        {opened.includes(month)
-          ? "Ocultar resultados"
-          : data.pending.includes(month)
-            ? "Revelar ganadores"
-            : "Ver resultados"}
-      </button>
-    </div>
+  const resultBoards = resultsMonths.map(({ month, size }) => (
+    <section className="prizes" key={month}>
+      <h3>{months[month - 1]} · Retos ganadores</h3>
+      <div className="prizeGrid">
+        {Array.from({ length: size }, (_, i) => {
+          const slot = i + 1,
+            key = month + "-" + slot;
+          const winner = data.entries.find(
+            (x) => x.won === month && x.slot === slot,
+          );
+          const visible = opened.includes(key) && winner;
+          return (
+            <button
+              type="button"
+              key={key}
+              className="prize"
+              aria-expanded={!!visible}
+              aria-label={
+                (visible ? "Ocultar" : "Revelar") +
+                " reto " +
+                slot +
+                " de " +
+                months[month - 1].toLowerCase() +
+                (visible ? " · " + visible.author + " · " + visible.t : "")
+              }
+              aria-disabled={busy}
+              onClick={() => {
+                if (busy) return;
+                if (visible) setOpened((old) => old.filter((k) => k !== key));
+                else if (winner) setOpened((old) => [...old, key]);
+                else send("reveal", { month, slot });
+              }}
+            >
+              <span className="lantern" aria-hidden="true">
+                {slot}
+              </span>
+              {visible ? (
+                <span>
+                  <strong>{visible.author}</strong>
+                  {visible.t}
+                </span>
+              ) : (
+                <span>Revelar reto</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   ));
   const monthName = months[m - 1].toLowerCase();
   const headline = editing
@@ -260,9 +280,6 @@ export default function App() {
           : p === "Próximamente"
             ? "Empezamos el 1 de enero de 2027. Seis meses para elegir 36 retos de anime."
             : "El equipo está revisando los requisitos disponibles.";
-  const revealed = [
-    ...new Set(entries.flatMap((x) => (x.won ? [x.won] : []))),
-  ].sort((a, b) => b - a);
   const choose = (id: string) => {
     error("");
     if (ids.includes(id)) pick(ids.filter((x) => x !== id));
@@ -380,25 +397,13 @@ export default function App() {
                 </section>
               </div>
               <h2>Resultados</h2>
-              {pending}
-              {!pending.length && !revealed.length && (
+              {resultBoards}
+              {!resultBoards.length && (
                 <p>
                   Aquí podrás revelar los seis retos cuando termine la primera
                   ronda.
                 </p>
               )}
-              {revealed.map((month) => (
-                <section className="homeWins" key={month}>
-                  <h3>{months[month - 1]}</h3>
-                  {entries
-                    .filter((x) => x.won === month)
-                    .map((x) => (
-                      <div key={x.id}>
-                        <strong>★ {x.author}</strong> {x.t}
-                      </div>
-                    ))}
-                </section>
-              ))}
             </div>
           ) : (
             <>
@@ -475,19 +480,7 @@ export default function App() {
                         : p}
                 </p>
               )}
-              {pending}
-              {archive && (
-                <ol className="panel">
-                  {entries
-                    .filter((x) => x.won)
-                    .sort((a, b) => a.won! - b.won!)
-                    .map((x) => (
-                      <li key={x.id}>
-                        {months[x.won! - 1]} · {x.t} — {x.author}
-                      </li>
-                    ))}
-                </ol>
-              )}
+              {resultBoards}
               <nav>
                 <input
                   type="search"
