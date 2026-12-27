@@ -9,13 +9,28 @@ type Entry = {
   supplement?: boolean;
   won?: number;
   winnerName?: string;
+  winnerAvatar?: string;
 };
-type Member = { name: string; admin: boolean; blocked: boolean };
+type Member = {
+  name: string;
+  admin: boolean;
+  blocked: boolean;
+  avatar?: string;
+  away?: boolean;
+  banned?: boolean;
+  review?: boolean;
+  presenceTime?: number;
+  identityTime?: number;
+  banTime?: number;
+  lastEvent?: string;
+};
 export type State = {
   members: Record<string, Member>;
   tickets: Record<string, { uid: string; until: number; kind: string }>;
   entries: Entry[];
   ballots: Record<string, string[]>;
+  closedCounts?: Record<number, Record<string, number>>;
+  voteHistory?: Record<string, string[]>;
   rounds?: Record<number, number[]>;
   revealedIds?: Record<string, string[]>;
 
@@ -69,9 +84,30 @@ export function clock(s: State, now: Date) {
   if (time < midnight(m, 29)) return { m, p: "Votación", end: midnight(m, 29) };
   return { m, p: "Resultados", end: midnight(m + 1, 1) };
 }
+export function active(s: State, uid: string) {
+  const member = s.members[uid];
+  return (
+    uid === "staff" ||
+    !!(
+      member &&
+      !member.blocked &&
+      !member.away &&
+      !member.banned &&
+      !member.review
+    )
+  );
+}
+export function revoke(s: State, uid: string) {
+  for (const [key, ticket] of Object.entries(s.tickets))
+    if (ticket.uid === uid) delete s.tickets[key];
+}
 function eligible(s: State, m: number) {
   return s.entries.filter(
-    (x) => !x.won && x.m <= m && difficulties(s, m).includes(x.d),
+    (x) =>
+      !x.won &&
+      active(s, x.author) &&
+      x.m <= m &&
+      difficulties(s, m).includes(x.d),
   );
 }
 function nameOf(s: State, id: string) {
@@ -88,7 +124,7 @@ function remaining(s: State, author: string) {
 function tally(s: State, m: number) {
   const votes = new Map<string, number>();
   for (const [k, ids] of Object.entries(s.ballots))
-    if (k.startsWith(m + ":"))
+    if (k.startsWith(m + ":") && active(s, k.split(":")[1]))
       for (const id of ids) votes.set(id, (votes.get(id) ?? 0) + 1);
   return votes;
 }
@@ -110,9 +146,11 @@ function award(s: State, m: number, pool: Entry[]) {
     if (chosen.length === 6) break;
   }
   check(chosen.length === 6);
+  (s.closedCounts ??= {})[m] = Object.fromEntries(votes);
   for (const x of chosen) {
     x.won = m;
     x.winnerName = nameOf(s, x.author);
+    x.winnerAvatar = s.members[x.author]?.avatar;
   }
   const maxed = new Set(
     chosen.filter((x) => remaining(s, x.author) === 0).map((x) => x.author),
@@ -153,7 +191,7 @@ export function advance(s: State, now: Date) {
 }
 export function apply(s: State, u: string, a: any, now: Date) {
   const member = s.members[u];
-  check(member && !member.blocked, "Acceso restringido");
+  check(member && active(s, u), "Acceso restringido");
   const { m, p } = advance(s, now),
     key = m + ":" + u,
     admin = member.admin;
@@ -164,6 +202,25 @@ export function apply(s: State, u: string, a: any, now: Date) {
     check(winner);
     const seen = ((s.revealedIds ??= {})[u] ??= []);
     if (!seen.includes(winner.id)) seen.push(winner.id);
+    return;
+  }
+  if (a.op === "block") {
+    check(
+      admin &&
+        typeof a.uid === "string" &&
+        Object.hasOwn(s.members, a.uid) &&
+        a.uid !== u,
+    );
+    const member = s.members[a.uid];
+    check(p !== "Archivo" || member.review || member.blocked);
+    check(!member.banned, "El usuario todavía está baneado en Discord.");
+    if (member.review || member.blocked) {
+      member.blocked = false;
+      member.review = false;
+    } else {
+      member.blocked = true;
+      revoke(s, a.uid);
+    }
     return;
   }
   check(p !== "Archivo");
@@ -186,6 +243,7 @@ export function apply(s: State, u: string, a: any, now: Date) {
       "Incluye al menos un reto de cada dificultad habilitada.",
     );
     s.ballots[key] = a.ids;
+    (s.voteHistory ??= {})[key] = set.map((x) => x.t);
     return;
   }
   if (a.op === "save" || a.op === "remove") {
@@ -251,11 +309,6 @@ export function apply(s: State, u: string, a: any, now: Date) {
     (s.rounds ??= {})[a.month] = [...a.levels].sort();
     return;
   }
-  if (a.op === "block") {
-    check(Object.hasOwn(s.members, a.uid) && a.uid !== u);
-    s.members[a.uid].blocked = !s.members[a.uid].blocked;
-    return;
-  }
   if (a.op === "close") {
     const won = s.entries.filter((x) => x.won).length;
     check(
@@ -285,7 +338,7 @@ export function apply(s: State, u: string, a: any, now: Date) {
 }
 export function view(s: State, u: string, now: Date) {
   const member = s.members[u];
-  check(member && !member.blocked, "Acceso restringido");
+  check(member && active(s, u), "Acceso restringido");
   const phase = advance(s, now),
     { p, m } = phase,
     admin = member.admin;
@@ -306,12 +359,39 @@ export function view(s: State, u: string, now: Date) {
     (p === "Resultados" && pending.includes(m)) ||
     (p === "Archivo" && pending.length > 0);
   const available = new Set(eligible(s, m));
-  const results = tally(s, m);
+  const results = s.closedCounts?.[m] ?? Object.fromEntries(tally(s, m));
+  const own = s.entries.filter((x) => x.author === u);
+  const profiles = new Map<string, string>();
+  for (const x of winners)
+    if (seen.has(x.id) && x.author !== "staff" && !profiles.has(x.author))
+      profiles.set(x.author, x.id);
+  const history = Array.from({ length: m }, (_, i) => {
+    const month = m - i,
+      key = month + ":" + u;
+    const texts =
+      s.voteHistory?.[key] ??
+      (s.ballots[key] || []).map(
+        (id) => s.entries.find((x) => x.id === id)?.t ?? "Propuesta retirada",
+      );
+    return { month, texts };
+  }).filter((x) => x.texts.length > 0);
   return {
     ...phase,
     now: +now,
     admin,
     name: member.name,
+    avatar: member.avatar,
+    personal: {
+      history,
+      proposals: own.map((x) => ({ id: x.id, t: x.t, m: x.m, d: x.d })),
+      monthUsed: own.filter((x) => x.m === m).length,
+    },
+    profiles: Object.fromEntries(
+      [...profiles].map(([id, key]) => [
+        key,
+        { name: s.members[id].name, avatar: s.members[id].avatar },
+      ]),
+    ),
     levels,
     pending,
     roundsWithResults,
@@ -324,7 +404,20 @@ export function view(s: State, u: string, now: Date) {
         }))
       : [],
     votes: hidePool ? [] : s.ballots[m + ":" + u] || [],
-    members: admin ? s.members : undefined,
+    members: admin
+      ? Object.fromEntries(
+          Object.entries(s.members).map(([id, x]) => [
+            id,
+            {
+              name: x.name,
+              blocked: x.blocked || !!x.review,
+              banned: x.banned,
+              away: x.away,
+              self: id === u,
+            },
+          ]),
+        )
+      : undefined,
     entries: s.entries
       .filter((r) =>
         r.won
@@ -338,6 +431,8 @@ export function view(s: State, u: string, now: Date) {
         m: r.m,
         won: r.won,
         slot: slots.get(r.id),
+        avatar: r.won ? r.winnerAvatar : undefined,
+        profileKey: r.won ? profiles.get(r.author) : undefined,
         supplement: r.supplement,
         mine: r.author === u,
         author: r.won
@@ -348,7 +443,7 @@ export function view(s: State, u: string, now: Date) {
         uid: admin ? r.author : undefined,
         count:
           p === "Resultados" && !hidePool && (!r.won || r.won === m)
-            ? (results.get(r.id) ?? 0)
+            ? (results[r.id] ?? 0)
             : undefined,
       })),
   };

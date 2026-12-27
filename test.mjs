@@ -191,3 +191,136 @@ test("Seis entradas sin capacidad para seis premios bloquean el siguiente mes ha
   assert.equal(clock(s, day(2, 2)).p, "Archivo");
   assert.throws(() => apply(s, "1", { op: "block", uid: "2" }, day(2, 2)));
 });
+
+import { syncMember, sessionAction, sessionSeconds } from "./src/identity.ts";
+import { active } from "./src/event.ts";
+const guild = "123456789012345678",
+  uid = "987654321012345678",
+  role = "123456789098765432";
+const avatar =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const link = { op: "link", uid, guild, roles: [role], name: "Nombre anterior" };
+const event = (op, t) => ({
+  ...link,
+  op,
+  eventId: op + t,
+  occurredAt: new Date(t).toISOString(),
+});
+test("Compatibilidad, prioridad de nombres, avatar y actualización de permisos", () => {
+  const s = initial();
+  syncMember(s, link, guild, role, 1);
+  assert.equal(s.members[uid].name, link.name);
+  assert.ok(s.members[uid].admin);
+  assert.throws(() => syncMember(s, link, "otro", role));
+  syncMember(
+    s,
+    {
+      ...event("member_update", 2),
+      nick: "Luz",
+      globalName: "Luna",
+      avatar,
+      roles: [],
+    },
+    guild,
+    role,
+  );
+  assert.equal(s.members[uid].avatar, avatar);
+  assert.equal(s.members[uid].name, "Luz");
+  assert.equal(s.members[uid].admin, false);
+  syncMember(
+    s,
+    { ...link, globalName: "Luna", username: "otra" },
+    guild,
+    role,
+    3,
+  );
+  assert.equal(s.members[uid].name, "Luna");
+  assert.equal(s.members[uid].avatar, avatar);
+  for (const invalid of [
+    "https://example.org",
+    "data:image/svg+xml;base64,AAAA",
+    avatar + "AAAA",
+    "x".repeat(30000),
+  ])
+    assert.throws(() =>
+      syncMember(s, { ...link, avatar: invalid }, guild, role, 4),
+    );
+  syncMember(s, { ...link, avatar: null }, guild, role, 5);
+  assert.equal(s.members[uid].avatar, undefined);
+});
+test("Perfiles ajenos solo tras revelar y con avatar histórico independiente", () => {
+  const s = initial(true);
+  s.entries.length = 6;
+  s.members["1"].avatar = avatar;
+  let v = view(s, "2", day(22));
+  assert.deepEqual(v.profiles, {});
+  assert.equal(v.personal.proposals.length, 1);
+  assert.ok(!JSON.stringify(v).includes(avatar));
+  s.members["1"].name = "Nombre actual";
+  delete s.members["1"].avatar;
+  apply(s, "2", { op: "reveal", month: 1, slot: 1 }, day(22));
+  v = view(s, "2", day(22));
+  assert.equal(v.entries.length, 1);
+  const x = v.entries[0];
+  assert.equal(x.author, "Miembro 1");
+  assert.equal(x.avatar, avatar);
+  assert.deepEqual(v.profiles[x.profileKey], {
+    name: "Nombre actual",
+    avatar: undefined,
+  });
+  assert.deepEqual(view(s, "3", day(22)).profiles, {});
+});
+test("Se renuevan siete días y el cierre afecta al dispositivo o a toda la cuenta", () => {
+  const s = initial(true);
+  for (const key of ["a", "b", "c", "d"])
+    s.tickets[key] = {
+      uid: key === "d" ? "2" : "1",
+      kind: key === "c" ? "login" : "session",
+      until: 99,
+    };
+  assert.equal(sessionAction(s, "a", "read", 42), "renewed");
+  assert.equal(s.tickets.a.until, 42 + sessionSeconds * 1000);
+  assert.equal(sessionAction(s, "c", "read", 42), "invalid");
+  assert.equal(sessionAction(s, "a", "logout", 43), "closed");
+  assert.ok(!s.tickets.a && s.tickets.b);
+  assert.equal(sessionAction(s, "b", "logoutAll", 44), "closed");
+  assert.deepEqual(Object.keys(s.tickets), ["d"]);
+  assert.equal(sessionAction(s, "d", "read", 99), "invalid");
+});
+test("Salida revoca accesos y pausa la participación, regreso restaura votos y el baneo exige revisión", () => {
+  const s = initial(true);
+  const sync = (op, t) => syncMember(s, event(op, t), guild, role);
+  syncMember(s, link, guild, role, 1);
+  const x = s.entries[0];
+  x.author = uid;
+  const ids = s.entries.slice(0, 3).map((x) => x.id);
+  apply(s, uid, { op: "vote", ids }, day(22));
+  s.tickets.a = { uid, kind: "session", until: 999 };
+  sync("member_leave", 2);
+  assert.ok(!s.tickets.a);
+  assert.throws(() => view(s, uid, day(22)));
+  assert.ok(!view(s, "2", day(22)).entries.some((y) => y.id === x.id));
+  sync("member_join", 3);
+  sync("member_leave", 2);
+  assert.deepEqual(view(s, uid, day(22)).votes, ids);
+  assert.ok(view(s, "2", day(22)).entries.some((y) => y.id === x.id));
+  sync("member_ban", 4);
+  sync("member_leave", 5);
+  sync("member_join", 6);
+  assert.throws(() => apply(s, "1", { op: "block", uid }, day(22)));
+  sync("member_unban", 7);
+  assert.ok(!active(s, uid));
+  apply(s, "1", { op: "block", uid }, day(22));
+  assert.ok(active(s, uid));
+  sync("member_unban", 7);
+  assert.ok(active(s, uid));
+});
+test("Historial de voto privado conserva el texto original", () => {
+  const s = initial(true),
+    ids = s.entries.slice(0, 3).map((x) => x.id);
+  apply(s, "2", { op: "vote", ids }, day(23));
+  const original = s.entries[0].t;
+  s.entries[0].t = "Editado";
+  assert.equal(view(s, "2", day(24)).personal.history[0].texts[0], original);
+  assert.deepEqual(view(s, "3", day(24)).personal.history, []);
+});

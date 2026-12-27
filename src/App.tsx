@@ -1,3 +1,4 @@
+import Profile, { Avatar } from "./Profile";
 import { useState, useEffect, useRef } from "react";
 import type { view } from "./event";
 type Data = ReturnType<typeof view> & { local: boolean; day: number };
@@ -48,10 +49,18 @@ export default function App() {
     [seconds, tick] = useState(0);
   const [chosenMonth, chooseMonth] = useState<number>();
   const [opened, setOpened] = useState<string[]>([]);
-  const [home, setHome] = useState(true);
+  const [profile, setProfile] = useState("");
+  const [page, setPage] = useState("inicio");
   useEffect(() => {
     const sync = () => {
-      setHome(location.hash !== "#propuestas");
+      setProfile("");
+      setPage(
+        location.hash === "#resultados"
+          ? "resultados"
+          : location.hash === "#propuestas"
+            ? "propuestas"
+            : "inicio",
+      );
       chooseMonth(undefined);
       setOpened([]);
       filter(-1);
@@ -74,8 +83,24 @@ export default function App() {
         body: JSON.stringify({ op, ...fields }),
       });
       const a = await res.json();
+      if (a.signedOut || res.status === 401) {
+        set(undefined);
+        setProfile("");
+        setOpened([]);
+        manage(false);
+        open("");
+        pick([]);
+        search("");
+        filter(-1);
+        dif(-1);
+        order.current.clear();
+        error(
+          a.error ||
+            "Sesión cerrada. Para entrar de nuevo, escribe /aniversario en Discord y pulsa «Participar».",
+        );
+        return;
+      }
       if (!res.ok) {
-        if (res.status === 401) set(undefined);
         error(a.error);
         return;
       }
@@ -168,17 +193,8 @@ export default function App() {
     );
   const { p, m } = data,
     resultsMonths = data.roundsWithResults,
-    hidden = resultsMonths.filter(({ month, size }) =>
-      Array.from({ length: size }, (_, i) => month + "-" + (i + 1)).some(
-        (key) => !opened.includes(key),
-      ),
-    ),
-    conceal =
-      (p === "Resultados" && hidden.some((r) => r.month === m)) ||
-      (p === "Archivo" && hidden.length > 0),
-    entries = data.entries.filter((x) =>
-      x.won ? opened.includes(x.won + "-" + x.slot) : !conceal,
-    ),
+    conceal = p === "Resultados" || p === "Archivo",
+    entries = data.entries.filter((x) => !x.won && !conceal),
     staff = admin && data.admin,
     voting = p === "Votación",
     locked = !!data.votes.length,
@@ -206,10 +222,9 @@ export default function App() {
   );
   const list = entries.filter(
     (x) =>
-      (archive || !x.won || f === 3) &&
       (d < 0 || d === x.d) &&
       norm(x.t).includes(norm(q)) &&
-      (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m, !!x.won][f]),
+      (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m][f]),
   );
   const activeRound =
     resultsMonths.find((r) => r.month === chosenMonth) ?? resultsMonths.at(-1);
@@ -258,39 +273,53 @@ export default function App() {
           );
           const visible = opened.includes(key) && winner;
           return (
-            <button
-              type="button"
-              key={key}
-              className="prize"
-              aria-expanded={!!visible}
-              aria-label={
-                (visible ? "Ocultar" : "Revelar") +
-                " reto " +
-                slot +
-                " de " +
-                months[month - 1].toLowerCase() +
-                (visible ? " · " + visible.author + " · " + visible.t : "")
-              }
-              aria-disabled={busy}
-              onClick={() => {
-                if (busy) return;
-                if (visible) setOpened((old) => old.filter((k) => k !== key));
-                else if (winner) setOpened((old) => [...old, key]);
-                else send("reveal", { month, slot });
-              }}
-            >
-              <span className="lantern" aria-hidden="true">
-                {slot}
-              </span>
-              {visible ? (
-                <span>
-                  <strong>{visible.author}</strong>
-                  {visible.t}
+            <div key={key} className="prizeWrap">
+              <button
+                type="button"
+                className="prize"
+                aria-expanded={!!visible}
+                aria-label={
+                  (visible ? "Ocultar" : "Revelar") +
+                  " reto " +
+                  slot +
+                  " de " +
+                  months[month - 1].toLowerCase() +
+                  (visible ? " · " + visible.author + " · " + visible.t : "")
+                }
+                aria-disabled={busy}
+                onClick={() => {
+                  if (busy) return;
+                  if (visible) setOpened((old) => old.filter((k) => k !== key));
+                  else if (winner) setOpened((old) => [...old, key]);
+                  else send("reveal", { month, slot });
+                }}
+              >
+                <span className="lantern" aria-hidden="true">
+                  {slot}
                 </span>
-              ) : (
-                <span>Revelar reto</span>
+                {visible ? (
+                  <span>
+                    <strong>{visible.author}</strong>
+                    {visible.t}
+                  </span>
+                ) : (
+                  <span>Revelar reto</span>
+                )}
+              </button>
+              {visible && visible.profileKey && (
+                <button
+                  className="winnerProfile"
+                  aria-label={"Ver perfil de " + visible.author}
+                  onClick={() => {
+                    error("");
+                    setProfile(visible.mine ? "self" : visible.profileKey!);
+                  }}
+                >
+                  <Avatar name={visible.author!} src={visible.avatar} />
+                  Ver perfil
+                </button>
               )}
-            </button>
+            </div>
           );
         })}
       </div>
@@ -298,7 +327,7 @@ export default function App() {
   );
   const monthName = months[m - 1].toLowerCase();
   const headline = editing
-    ? "¡Propón los retos de " + monthName + "!"
+    ? "¡Envía tus propuestas de " + monthName + "!"
     : voting
       ? "¡Elige los retos de " + monthName + "!"
       : archive
@@ -337,16 +366,39 @@ export default function App() {
         <main>
           {" "}
           <div className="siteTabs" role="navigation" aria-label="Principal">
-            <a href="#inicio" aria-current={home ? "page" : undefined}>
+            <a
+              href="#inicio"
+              aria-current={page === "inicio" ? "page" : undefined}
+            >
               <img src="/anilist.png" alt="" width="52" height="52" />
               Inicio
             </a>
-            <a href="#propuestas" aria-current={!home ? "page" : undefined}>
+            <a
+              href="#propuestas"
+              aria-current={page === "propuestas" ? "page" : undefined}
+            >
               Propuestas
+            </a>
+            <a
+              href="#resultados"
+              aria-current={page === "resultados" ? "page" : undefined}
+            >
+              Resultados
             </a>
           </div>
           <div className="toolbar">
-            <strong>Hola, {data.name}</strong>
+            <div className="memberGreeting">
+              <Avatar name={data.name} src={data.avatar} />
+              <strong>Hola, {data.name}</strong>
+              <button
+                onClick={() => {
+                  error("");
+                  setProfile("self");
+                }}
+              >
+                Perfil
+              </button>
+            </div>
             {data.admin && (
               <button onClick={() => manage(!admin)}>
                 {admin ? "Cerrar panel" : "Administración"}
@@ -377,17 +429,21 @@ export default function App() {
               </>
             )}
           </div>
-          {staff && !archive && (
+          {staff && (
             <section className="panel">
               <h2>Administración</h2>
-              <button
-                disabled={!data.rounds.some((r) => r.editable)}
-                onClick={() => show("settings")}
-              >
-                Dificultades por mes
-              </button>
+              {!archive && (
+                <button
+                  disabled={!data.rounds.some((r) => r.editable)}
+                  onClick={() => show("settings")}
+                >
+                  Dificultades por mes
+                </button>
+              )}
               <button onClick={() => show("users")}>Miembros</button>
-              <button onClick={() => show("close")}>Finalizar evento</button>
+              {!archive && (
+                <button onClick={() => show("close")}>Finalizar evento</button>
+              )}
             </section>
           )}
           <div id="mobile">
@@ -401,7 +457,7 @@ export default function App() {
                 (Math.floor(seconds / 60) % 60) +
                 " min"}
           </div>
-          {home ? (
+          {page === "inicio" ? (
             <div className="homepage">
               <div className="homegrid">
                 <section>
@@ -411,6 +467,13 @@ export default function App() {
                     <h2>{headline}</h2>
                     <p>{summary}</p>
                   </div>
+                  {!conceal && resultsMonths.length > 0 && (
+                    <a className="previousRound" href="#resultados">
+                      Terminó la ronda de{" "}
+                      {months[resultsMonths.at(-1)!.month - 1].toLowerCase()} ·
+                      Ver resultados →
+                    </a>
+                  )}
                   <details>
                     <summary>Calendario del Añiversario</summary>De enero a
                     junio de 2027. Envíos del 1 al 21 y votación del 22 al 28,
@@ -435,12 +498,30 @@ export default function App() {
                       </span>
                     ))}
                   </div>
-                  <a className="primary" href="#propuestas">
-                    {voting && !locked ? "Ir a votar" : "Ver propuestas"} →
+                  <a
+                    className="primary"
+                    href={conceal ? "#resultados" : "#propuestas"}
+                  >
+                    {conceal
+                      ? "Ver resultados"
+                      : voting && !locked
+                        ? "Ir a votar"
+                        : editing
+                          ? "Ir a propuestas"
+                          : "Ver propuestas"}{" "}
+                    →
                   </a>
                 </section>
               </div>
-              <h2>Resultados</h2>
+            </div>
+          ) : page === "resultados" ? (
+            <div className="resultsPage">
+              <h1>Resultados</h1>
+              {resultBoard && (
+                <p>
+                  Elige un farolillo para descubrir el reto y quién lo propuso.
+                </p>
+              )}
               {resultBoard}
               {!resultBoard && (
                 <p>
@@ -516,7 +597,7 @@ export default function App() {
               {!voting && (
                 <p className="mt-3 text-amber-100">
                   {archive
-                    ? "Retos ganadores y archivo del Añiversario"
+                    ? "El Añiversario ha terminado"
                     : editing
                       ? "Envíos abiertos · Votación del 22 al 28 (Argentina)"
                       : p === "Cierre pendiente"
@@ -524,98 +605,107 @@ export default function App() {
                         : p}
                 </p>
               )}
-              {resultBoard}
-              <nav>
-                <input
-                  type="search"
-                  aria-label="Buscar requisito"
-                  placeholder="⌕  Buscar requisito"
-                  value={q}
-                  onChange={(e) => search(e.target.value)}
-                />
-                {[
-                  levels,
-                  ["Mis propuestas", "Mis votos", "Este mes", "Ganadoras"],
-                ].map((a, i) => (
-                  <select
-                    key={i}
-                    aria-label={["Dificultad", "Filtros"][i]}
-                    value={[d, f][i]}
-                    onChange={(e) => [dif, filter][i](+e.target.value)}
-                  >
-                    <option value="-1">{["Dificultad", "Filtros"][i]}</option>
-                    {options(a)}
-                  </select>
-                ))}
-              </nav>
-              <section id="cards" className="list">
-                {!list.length && (
-                  <p>
-                    {conceal
-                      ? "Revela los resultados para ver los retos."
-                      : "Sin propuestas para esta selección."}
-                  </p>
-                )}
-                {list.map((x) => (
-                  <article
-                    key={x.id}
-                    className={ids.includes(x.id) ? "chosen" : ""}
-                  >
-                    <div>
-                      {x.supplement ? (
-                        <b>Staff</b>
-                      ) : (
-                        <>
-                          <b style={{ background: colors[x.d] }}>
-                            {levels[x.d]}
-                          </b>
-                        </>
-                      )}
-                    </div>
-                    <p>
-                      {x.t}
-                      {x.won && (
-                        <small>
-                          ★ {x.author} · {months[x.won - 1]}
-                        </small>
-                      )}
-                      {x.count !== undefined && (!x.won || x.won === m) && (
-                        <small>{x.count} votos</small>
-                      )}
-                    </p>
-                    <div className={editing && (x.mine || staff) ? "own" : ""}>
-                      {x.won ? null : voting ? (
-                        <button
-                          className="vote"
-                          disabled={locked}
-                          aria-pressed={ids.includes(x.id)}
-                          onClick={() => choose(x.id)}
+              {conceal ? (
+                <p className="resultLink">
+                  La ronda está cerrada.{" "}
+                  <a href="#resultados">Ver resultados →</a>
+                </p>
+              ) : (
+                <>
+                  <nav>
+                    <input
+                      type="search"
+                      aria-label="Buscar requisito"
+                      placeholder="⌕  Buscar requisito"
+                      value={q}
+                      onChange={(e) => search(e.target.value)}
+                    />
+                    {[levels, ["Mis propuestas", "Mis votos", "Este mes"]].map(
+                      (a, i) => (
+                        <select
+                          key={i}
+                          aria-label={["Dificultad", "Filtros"][i]}
+                          value={[d, f][i]}
+                          onChange={(e) => [dif, filter][i](+e.target.value)}
                         >
-                          {ids.includes(x.id) ? "✓ Elegido" : "♡ Votar"}
-                        </button>
-                      ) : editing && (x.mine || staff) ? (
-                        <>
-                          <button onClick={() => show(x.id)}>Editar</button>
-                          <button
-                            onClick={() => {
-                              if (confirm("¿Retirar esta propuesta?"))
-                                send("remove", { id: x.id });
-                            }}
-                          >
-                            Retirar
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                    {staff && (
-                      <small className="admin">
-                        Autor · {x.author} ({x.uid})
-                      </small>
+                          <option value="-1">
+                            {["Dificultad", "Filtros"][i]}
+                          </option>
+                          {options(a)}
+                        </select>
+                      ),
                     )}
-                  </article>
-                ))}
-              </section>
+                  </nav>
+                  <section id="cards" className="list">
+                    {!list.length && <p>Sin propuestas para esta selección.</p>}
+                    {list.map((x) => (
+                      <article
+                        key={x.id}
+                        className={ids.includes(x.id) ? "chosen" : ""}
+                      >
+                        <div>
+                          {x.supplement ? (
+                            <b>Staff</b>
+                          ) : (
+                            <>
+                              <b style={{ background: colors[x.d] }}>
+                                {levels[x.d]}
+                              </b>
+                            </>
+                          )}
+                        </div>
+                        <p>{x.t}</p>
+                        <div
+                          className={editing && (x.mine || staff) ? "own" : ""}
+                        >
+                          {voting ? (
+                            <button
+                              className="vote"
+                              disabled={locked}
+                              aria-pressed={ids.includes(x.id)}
+                              onClick={() => choose(x.id)}
+                            >
+                              {ids.includes(x.id) ? "✓ Elegido" : "♡ Votar"}
+                            </button>
+                          ) : editing && (x.mine || staff) ? (
+                            <>
+                              <button onClick={() => show(x.id)}>Editar</button>
+                              <button
+                                onClick={() => {
+                                  if (confirm("¿Retirar esta propuesta?"))
+                                    send("remove", { id: x.id });
+                                }}
+                              >
+                                Retirar
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                        {staff && (
+                          <small className="admin">
+                            Autor · {x.author} ({x.uid})
+                          </small>
+                        )}
+                      </article>
+                    ))}
+                  </section>
+                </>
+              )}
             </>
+          )}
+          {profile && (
+            <Profile
+              data={data}
+              profileKey={profile}
+              opened={opened}
+              close={() => {
+                setProfile("");
+                error("");
+              }}
+              logout={(all) => send(all ? "logoutAll" : "logout")}
+              error={err}
+              busy={busy}
+            />
           )}
           <dialog ref={dialog} onCancel={() => open("")}>
             <form
@@ -708,11 +798,21 @@ export default function App() {
                   {Object.entries(data.members || {}).map(([uid, user]) => (
                     <p key={uid}>
                       {user.name} · {uid}{" "}
+                      {user.away ? "· Fuera del servidor" : ""}{" "}
                       <button
                         type="button"
+                        disabled={
+                          user.self || user.banned || (archive && !user.blocked)
+                        }
                         onClick={() => send("block", { uid })}
                       >
-                        {user.blocked ? "Desbloquear" : "Bloquear"}
+                        {user.self
+                          ? "Tú"
+                          : user.banned
+                            ? "Baneado"
+                            : user.blocked
+                              ? "Reactivar"
+                              : "Bloquear"}
                       </button>
                     </p>
                   ))}

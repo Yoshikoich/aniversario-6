@@ -23,17 +23,37 @@ Authorization: Bearer <BOT_SECRET>
 
 4. Usar la URL completa sin modificar en el botón Participar de una respuesta efímera. El enlace dura cinco minutos y sirve una vez. Para renovarlo repetir /aniversario. Ante fallo responder en privado y registrar solo el código de estado y la hora. Nunca imprimir credenciales, cabeceras de autorización ni enlaces de acceso.
 
-BOT_SECRET es la clave compartida entre bot y web. Es diferente del token de Discord. GUILD_ID identifica Añilist. ADMIN_ROLES contiene IDs separados por comas. La web compara la lista recibida al emitir el enlace y actualiza los permisos. En esta etapa la sesión dura siete días fijos. SITE_ORIGIN indica el origen de producción. Las claves de Supabase permanecen en la web. No se necesita acceso del bot a la base.
+BOT_SECRET es la clave compartida entre bot y web. Es diferente del token de Discord. GUILD_ID identifica Añilist. ADMIN_ROLES contiene IDs separados por comas. La web compara la lista recibida al emitir el enlace y actualiza los permisos. En producción la sesión dura siete días fijos hasta desplegar la etapa 2. En la rama de desarrollo se renueva con cada solicitud autenticada y puede cerrarse en un dispositivo o en todos. SITE_ORIGIN indica el origen de producción. Las claves de Supabase permanecen en la web. No se necesita acceso del bot a la base.
 
-## Etapa 2 · Borrador pendiente de coordinación
+## Etapa 2 · Implementada en la web de desarrollo
 
-**Todavía no enviar estos eventos.** Confirmar con el dueño del bot qué cambios de miembros detecta y probar la integración con datos aislados. Se propone reutilizar la misma autorización, sin otra clave. Acordar nombres y validación antes de activar ambos extremos.
+No activar los eventos en producción hasta desplegar la web nueva y coordinar el ensayo con el responsable del bot. Se conserva el mismo POST, BOT_SECRET y GUILD_ID. No hace falta una nueva clave. El bot actual puede seguir enviando link con name y roles.
 
-- Propuesta de operaciones member_join, member_leave, member_ban, member_unban y member_update. Incluir guild, uid, eventId único y occurredAt en UTC. Deduplicar reintentos, controlar el orden y reconciliar eventos perdidos al reconectar.
-- En alta, actualización y acceso incluir roles, apodo del servidor, nombre global, nombre de usuario y referencias al avatar del servidor y global. Preferir apodo, luego nombre global y finalmente usuario. Preferir avatar del servidor, luego global y finalmente el predeterminado. La web conservará una copia del nombre y avatar al ganar.
-- Al salir o ser expulsado se revocarán todas las sesiones y se suspenderán propuestas y votos abiertos. Al regresar con el mismo ID se recuperará la participación todavía vigente. Para iniciar sesión se pedirá un nuevo enlace. Las victorias cerradas se conservan. La inactividad web no suspende a un miembro.
-- Un baneo prevalece sobre una salida normal. El desbaneo y el regreso por sí solos no reactivan la cuenta. Requiere intervención del staff. Sincronizar también las retiradas de roles de administración.
+### Nombre y foto
 
-## Ensayo conjunto antes de desplegar
+Incluir en link, member_join y member_update la lista completa de roles actuales como cadenas, incluso si está vacía. Enviar nick (apodo de Añilist), globalName y username. La web usa el primero no vacío en ese orden y mantiene name como alternativa de compatibilidad.
 
-Usar un entorno separado con su propia base, origen y secretos. Probar enlace de un uso, caducidad, servidor incorrecto, cambio de roles con sesión abierta, salida y regreso, baneo seguido de salida y desbaneo, eventos repetidos y reconexión. Verificar que los resultados cerrados y las fotos históricas permanecen intactos. Mantener la privacidad de las vistas previas.
+El bot elige el avatar del servidor, después el global y finalmente el predeterminado. Enviar en avatar una imagen estática cuadrada como cadena data:image/png;base64, seguida de los datos PNG en Base64, sin saltos de línea. Máximo 128 × 128 px y 16 KiB de imagen antes de codificar. Probar 64 × 64 si pesa demasiado. La web valida el formato y tamaño. No enviar enlaces externos, GIF ni SVG. Omitir avatar conserva la copia anterior si la descarga falla. Enviar null la elimina del perfil actual. Sin imagen se muestra una inicial.
+
+~~~json
+{"op":"link","guild":"ID_SERVIDOR","uid":"ID_USUARIO","nick":"Luz","globalName":"Luna","username":"luna","roles":["ID_ROL"]}
+~~~
+
+El perfil usa los datos más recientes. Cada victoria conserva una copia del nombre y del avatar disponibles al cerrarse la ronda, incluso al cambiar el perfil más tarde. Las victorias anteriores sin imagen conservan su inicial.
+
+### Eventos de membresía
+
+~~~json
+{"op":"member_update","guild":"ID_SERVIDOR","uid":"ID_USUARIO","eventId":"actualizacion-123","occurredAt":"2027-01-12T15:00:00.123Z","nick":"Luz","globalName":"Luna","username":"luna","roles":[]}
+~~~
+
+- member_update actualiza identidad y permisos. Incluir cambios globales de nombre y foto además de los del servidor. member_join restaura la participación elegible y actualiza identidad y permisos.
+- member_leave para salida voluntaria o expulsión. Revoca sesiones y enlaces, suspende propuestas y votos en rondas abiertas. Al regresar, pedir otro enlace con /aniversario. La inactividad web no afecta a la participación.
+- member_ban suspende el acceso y activa revisión. member_unban mantiene la revisión hasta que el staff pulse Reactivar en Administración → Miembros. Una salida, actualización o reincorporación nunca libera el bloqueo por sí sola.
+- Para salida, baneo y desbaneo bastan op, guild, uid, eventId y occurredAt. Respuesta satisfactoria de eventos {"ok":true}. El sitio ignora eventos de miembros desconocidos salvo baneos. El acceso link registra al participante.
+- eventId debe ser estable por evento, de 1 a 120 caracteres. occurredAt es UTC terminado en Z. Conservar ambos en reintentos. Enviar en orden y con tiempos crecientes en milisegundos por persona. Se comparan por separado identidad, pertenencia y baneo. No adelantar el reloj más de un minuto. Tras una desconexión, el bot debe reconciliar cambios perdidos. La web no consulta Discord por su cuenta.
+- Evitar registrar secretos, fotos, enlaces o cuerpos con datos personales. Ante un error de avatar durante link, se puede reintentar sin ese campo. Comprobar que el bot no entregue enlaces fuera del servidor.
+
+### Prueba pendiente con el compañero
+
+Usar base y entorno de ensayo independientes. Probar acceso existente y nuevo, apodo y avatar global, rol retirado durante sesión, resultados históricos, dos dispositivos, baja y regreso, baneo y desbaneo, eventos duplicados y perdidos. Confirmar que no hay fuga de datos de votos o autores entre dos miembros. Las pruebas locales no acreditan el envío de eventos del bot real.

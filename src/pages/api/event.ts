@@ -1,8 +1,18 @@
+import { syncMember, sessionAction, sessionSeconds } from "../../identity";
 import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
-import { initial, apply, view, check, Rule, type State } from "../../event";
+import {
+  active,
+  advance,
+  initial,
+  apply,
+  view,
+  check,
+  Rule,
+  type State,
+} from "../../event";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const env = (k: string) => process.env[k] || import.meta.env[k];
 const local = import.meta.env.DEV && !env("SUPABASE_URL");
@@ -19,7 +29,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       !!env("BOT_SECRET") &&
       request.headers.get("authorization") === "Bearer " + env("BOT_SECRET");
     if (!bot) check(request.headers.get("origin") === url.origin);
-    const a = await request.json();
+    const input = await request.json();
     if (!local && (!env("SUPABASE_URL") || !env("SUPABASE_SERVICE_ROLE_KEY")))
       return reply({ error: "El servidor aún no está configurado." }, 503);
     const db = local
@@ -28,6 +38,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           auth: { persistSession: false },
         });
     for (let i = 0; i < 6; i++) {
+      const a = { ...input };
       let version = 0,
         s: State;
       if (db) {
@@ -54,38 +65,30 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
         return v;
       };
       let now = local ? new Date(Date.UTC(2027, 0, s.day, 12)) : new Date();
+      const logout = a.op === "logout" || a.op === "logoutAll";
       if (bot) {
+        advance(s, now);
+        syncMember(s, a, env("GUILD_ID"), env("ADMIN_ROLES") || "");
         if (a.op === "link") {
-          check(
-            env("GUILD_ID") &&
-              a.guild === env("GUILD_ID") &&
-              typeof a.uid === "string" &&
-              /^\d{16,21}$/.test(a.uid) &&
-              Array.isArray(a.roles),
-          );
-          const admin = (env("ADMIN_ROLES") || "")
-            .split(",")
-            .some((r: string) => r && a.roles.includes(r));
-          s.members[a.uid] = {
-            name: String(a.name || a.uid).slice(0, 80),
-            blocked: s.members[a.uid]?.blocked || false,
-            admin,
-          };
+          check(active(s, a.uid), "Acceso restringido. Contacta con el staff.");
           out = {
             link: env("SITE_ORIGIN") + "/#login=" + token(a.uid, "login", 300),
           };
-        } else {
-          check(false, "Operación del bot no disponible");
-        }
+        } else out = { ok: true };
       } else {
         let u = "1";
         if (!local) {
           const login = a.op === "login",
-            key = hash(
-              login ? String(a.token) : cookies.get("anilist")?.value || "",
-            ),
+            raw = cookies.get("anilist")?.value || "",
+            key = hash(login ? String(a.token) : raw),
             ticket = s.tickets[key];
-          if (!ticket || ticket.kind !== (login ? "login" : "session"))
+          if (
+            !ticket ||
+            !active(s, ticket.uid) ||
+            (login
+              ? ticket.kind !== "login"
+              : sessionAction(s, key, a.op, Date.now()) === "invalid")
+          ) {
             return reply(
               {
                 error:
@@ -93,22 +96,26 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
               },
               401,
             );
+          }
           u = ticket.uid;
           if (login) {
             delete s.tickets[key];
-            session = token(u, "session", 604800);
+            session = token(u, "session", sessionSeconds);
             a.op = "read";
-          }
+          } else if (!logout) session = raw;
         }
-        if (local && a.op === "simulate") {
-          check([1, 22, 29].includes(a.day) && a.day >= s.day);
-          s.day = a.day;
-          now = new Date(Date.UTC(2027, 0, a.day, 12));
-        } else if (local && a.op === "reset") {
-          s = initial(true);
-          now = new Date(Date.UTC(2027, 0, 1, 12));
-        } else apply(s, u, a, now);
-        out = { ...view(s, u, now), local, day: local ? s.day : undefined };
+        if (logout) out = { signedOut: true };
+        else {
+          if (local && a.op === "simulate") {
+            check([1, 22, 29].includes(a.day) && a.day >= s.day);
+            s.day = a.day;
+            now = new Date(Date.UTC(2027, 0, a.day, 12));
+          } else if (local && a.op === "reset") {
+            s = initial(true);
+            now = new Date(Date.UTC(2027, 0, 1, 12));
+          } else apply(s, u, a, now);
+          out = { ...view(s, u, now), local, day: local ? s.day : undefined };
+        }
       }
       if (before !== JSON.stringify(s)) {
         if (db) {
@@ -125,13 +132,14 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           renameSync(file + ".tmp", file);
         }
       }
+      if (out.signedOut && !local) cookies.delete("anilist", { path: "/" });
       if (session)
         cookies.set("anilist", session, {
           httpOnly: true,
           secure: true,
           path: "/",
           sameSite: "lax",
-          maxAge: 604800,
+          maxAge: sessionSeconds,
         });
       return reply(out);
     }

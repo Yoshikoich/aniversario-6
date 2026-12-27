@@ -1056,3 +1056,234 @@ article p {
     gap: 14px;
   }
 }
+.memberGreeting,
+.profileHeader,
+.memory,
+.winnerProfile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.memberGreeting {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.memberGreeting strong {
+  min-width: 0;
+}
+.portrait,
+.toolbar .portrait {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  aspect-ratio: 1;
+  border: 2px solid #ffce84;
+  border-radius: 50%;
+  margin: 0;
+  background: linear-gradient(145deg, #bd2444, #641332);
+  color: #fff4d3;
+  font-size: 18px;
+  font-weight: 800;
+}
+.resultLink {
+  margin: 20px 0;
+}
+.resultLink a {
+  color: #ffd287;
+  text-decoration: underline;
+}
+.prizeWrap {
+  display: flex;
+  flex-direction: column;
+}
+.prizeWrap .prize {
+  flex: 1;
+  width: 100%;
+}
+.prizeWrap:has(.winnerProfile) .prize {
+  border-radius: 12px 12px 0 0;
+}
+.winnerProfile {
+  background: #301d1b;
+  border: 1px solid #a97544;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  font-size: 14px;
+  color: #ffcc83;
+  min-height: 46px;
+  justify-content: center;
+  padding: 6px;
+}
+.winnerProfile .portrait {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+dialog.profile {
+  padding: 0;
+  width: min(510px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  color: #fff1de;
+  border-color: #89544b;
+  background: #20191c;
+  overscroll-behavior: contain;
+}
+.profileBody {
+  overflow-wrap: anywhere;
+}
+.profileHeader {
+  padding: 24px 22px;
+  gap: 16px;
+  background:
+    linear-gradient(100deg, #651426 10%, #561126cc 55%, #3c102244),
+    url("/festival.svg") right center/auto 130% no-repeat,
+    #521429;
+}
+.profileHeader .portrait {
+  height: 70px;
+  width: 70px;
+  font-size: 32px;
+  box-shadow: 0 0 0 4px #ffdd9820;
+}
+.profileHeader h2 {
+  font-weight: 800;
+  font-size: 23px;
+  margin: 3px 0 0;
+  text-shadow: 0 1px 5px #33000f;
+}
+.profileHeader small,
+.profileRow small {
+  color: #ffcd8a;
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.exitProfile {
+  font-size: 23px;
+  align-self: flex-start;
+  margin-left: auto;
+  flex: none;
+  height: 40px;
+  width: 40px;
+  line-height: 1;
+  padding: 0;
+  background: #221517db;
+}
+.profileTabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #58353a;
+  padding: 0 14px;
+}
+.profileTabs button {
+  flex: 1;
+  padding: 14px 0;
+  border-radius: 0;
+  background: none;
+  color: #e4c9bd;
+  font-size: 15px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+.profileTabs button[aria-pressed="true"] {
+  color: #ffcf88;
+  border-color: #e5354b;
+}
+.profileContent {
+  padding: 20px 24px 24px;
+}
+.profileContent h3 {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.profileContent .allowance {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #f4d2b3;
+}
+.profileRow {
+  padding: 14px 0;
+  border-top: 1px solid #4b3338;
+}
+.sessions {
+  border-top: 1px solid #623937;
+  margin-top: 12px;
+  padding-top: 14px;
+}
+.sessions summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #ffd196;
+}
+.sessions p {
+  font-size: 14px;
+  color: #dac4bd;
+}
+.sessions button {
+  width: 100%;
+  margin-top: 8px;
+}
+@media (max-width: 540px) {
+  .profileHeader {
+    padding: 17px 14px;
+    gap: 10px;
+  }
+  .profileHeader .portrait {
+    width: 54px;
+    height: 54px;
+    font-size: 24px;
+  }
+  .profileHeader h2 {
+    font-size: 19px;
+  }
+  .profileContent {
+    padding: 16px;
+  }
+  .profileTabs button {
+    font-size: 14px;
+  }
+  .profileTabs {
+    padding: 0 6px;
+  }
+  .memberGreeting {
+    width: 100%;
+  }
+  .memberGreeting button {
+    margin-left: auto;
+  }
+}
+
+.resultsPage > p {
+  margin: 8px 0 18px;
+  color: #efcfb1;
+}
+.previousRound {
+  display: block;
+  text-decoration: none;
+  color: #ffce88;
+  font-weight: 600;
+  padding: 12px 0;
+  border-bottom: 1px solid #51353a;
+}
+.previousRound:hover {
+  text-decoration: underline;
+}
+@media (max-width: 540px) {
+  .siteTabs {
+    gap: clamp(9px, 3.6vw, 20px);
+    justify-content: space-between;
+  }
+  .siteTabs a {
+    font-size: clamp(13px, 4vw, 17px);
+    gap: 5px;
+  }
+  .siteTabs a img {
+    width: clamp(32px, 10vw, 44px);
+  }
+}

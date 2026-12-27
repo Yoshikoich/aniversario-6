@@ -20,10 +20,11 @@ npm.cmd run dev -- --host 127.0.0.1 --port 4331
 
 Abrir [la vista local](http://127.0.0.1:4331/). Para la simulación dejar SUPABASE_URL sin configurar. Sin esa variable, solo en modo desarrollo se accede como administrador ficticio. No exponer ese servidor a la red. El reloj de prueba simula enero con días 1, 22 y 29. Reiniciar prueba reemplaza únicamente `rounds.local.json`, que Git ignora. El antiguo `event.local.json` queda intacto.
 
-1. Abrir Administración → Dificultades por mes. Activar Fácil y Difícil en enero. Comprobar que Medio queda oculto y desaparece del formulario.
+1. Ir a Propuestas y abrir Administración → Dificultades por mes. Activar Fácil y Difícil en enero. Comprobar que Medio queda oculto y desaparece del formulario.
 2. Avanzar a Votación. Seleccionar tres entradas distintas con ambos niveles. Confirmar y recargar. La papeleta debe continuar cerrada.
-3. Avanzar a Resultados. Antes de revelar no deben aparecer nombres ni ganadores. Revelar, comprobar seis y recargar. El filtro Ganadoras permite volver a consultarlos.
-4. Usar Reiniciar prueba para empezar otra vez. La prueba local no autentica contra Discord.
+3. Avanzar a la fase de resultados. Abrir Inicio y seguir el enlace a Resultados. Descubrir un farolillo, abrir el perfil e inspeccionar solo las victorias reveladas. Comprobar que Propuestas no tiene farolillos ni filtro de ganadoras.
+4. Abrir Perfil junto al saludo. Comprobar cupos, propuestas, votos, victorias y cierre de sesión. En local, recargar recupera la cuenta ficticia.
+5. Usar Reiniciar prueba para empezar otra vez. La prueba local no autentica contra Discord.
 
 ## Verificación
 
