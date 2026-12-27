@@ -1,3 +1,4 @@
+import { rehearsalEnabled, rehearse, type Root } from "../../rehearsal";
 import { syncMember, sessionAction, sessionSeconds } from "../../identity";
 import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
@@ -11,12 +12,11 @@ import {
   view,
   check,
   Rule,
-  type State,
 } from "../../event";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const env = (k: string) => process.env[k] || import.meta.env[k];
 const local = import.meta.env.DEV && !env("SUPABASE_URL");
-const file = "rounds.local.json";
+
 export const POST: APIRoute = async ({ request, cookies, url }) => {
   const reply = (v: any, status = 200) =>
     Response.json(v, {
@@ -30,6 +30,8 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       request.headers.get("authorization") === "Bearer " + env("BOT_SECRET");
     if (!bot) check(request.headers.get("origin") === url.origin);
     const input = await request.json();
+    const practice = local && url.searchParams.get("practice") === "1";
+    const file = practice ? "practice.local.json" : "rounds.local.json";
     if (!local && (!env("SUPABASE_URL") || !env("SUPABASE_SERVICE_ROLE_KEY")))
       return reply({ error: "El servidor aún no está configurado." }, 503);
     const db = local
@@ -40,7 +42,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
     for (let i = 0; i < 6; i++) {
       const a = { ...input };
       let version = 0,
-        s: State;
+        s: Root;
       if (db) {
         const { data, error } = await db
           .from("anniversary")
@@ -53,7 +55,23 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       } else
         s = existsSync(file)
           ? JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""))
-          : initial(true);
+          : practice
+            ? {
+                ...initial(),
+                members: {
+                  "100000000000000001": {
+                    name: "Andrea",
+                    admin: true,
+                    blocked: false,
+                  },
+                  "100000000000000002": {
+                    name: "Luna",
+                    admin: false,
+                    blocked: false,
+                  },
+                },
+              }
+            : initial(true);
       const before = JSON.stringify(s);
       let session = "",
         out: any;
@@ -67,7 +85,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       let now = local ? new Date(Date.UTC(2027, 0, s.day, 12)) : new Date();
       const logout = a.op === "logout" || a.op === "logoutAll";
       if (bot) {
-        advance(s, now);
+        if (!rehearsalEnabled) advance(s, now);
         syncMember(s, a, env("GUILD_ID"), env("ADMIN_ROLES") || "");
         if (a.op === "link") {
           check(active(s, a.uid), "Acceso restringido. Contacta con el staff.");
@@ -76,7 +94,11 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           };
         } else out = { ok: true };
       } else {
-        let u = "1";
+        let u = practice
+          ? a.asMember
+            ? "100000000000000002"
+            : "100000000000000001"
+          : "1";
         if (!local) {
           const login = a.op === "login",
             raw = cookies.get("anilist")?.value || "",
@@ -105,9 +127,14 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           } else if (!logout) session = raw;
         }
         if (logout) out = { signedOut: true };
+        else if ((!local && rehearsalEnabled) || practice)
+          out = rehearse(s, u, a);
         else {
           if (local && a.op === "simulate") {
-            check([1, 22, 29].includes(a.day) && a.day >= s.day);
+            check(
+              [1, 22, 29, 182, 183, 184, 185, 188].includes(a.day) &&
+                a.day >= s.day,
+            );
             s.day = a.day;
             now = new Date(Date.UTC(2027, 0, a.day, 12));
           } else if (local && a.op === "reset") {

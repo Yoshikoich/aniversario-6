@@ -1,3 +1,11 @@
+import {
+  advanceDuels,
+  duelView,
+  validPortrait,
+  duelStart,
+  type Candidate,
+  type Tournament,
+} from "./duels.ts";
 import { samples } from "./seed.ts";
 import { randomInt, randomUUID } from "node:crypto";
 type Entry = {
@@ -29,7 +37,10 @@ export type State = {
   tickets: Record<string, { uid: string; until: number; kind: string }>;
   entries: Entry[];
   ballots: Record<string, string[]>;
+  candidates?: Candidate[];
+  tournament?: Tournament;
   closedCounts?: Record<number, Record<string, number>>;
+  badges?: Record<string, number[]>;
   voteHistory?: Record<string, string[]>;
   rounds?: Record<number, number[]>;
   revealedIds?: Record<string, string[]>;
@@ -158,6 +169,7 @@ function award(s: State, m: number, pool: Entry[]) {
   s.entries = s.entries.filter((x) => x.won || !maxed.has(x.author));
 }
 export function advance(s: State, now: Date) {
+  advanceDuels(s, now, (uid) => active(s, uid));
   const phase = clock(s, now);
   if (s.closed) return phase;
   // Resolver también meses vencidos si no hubo visitas al cambiar de ronda.
@@ -196,6 +208,56 @@ export function apply(s: State, u: string, a: any, now: Date) {
     key = m + ":" + u,
     admin = member.admin;
   if (a.op === "read") return;
+  if (a.op === "candidate" || a.op === "removeCandidate") {
+    check(
+      admin && +now < duelStart && !s.tournament,
+      "Solo el staff puede cambiar personajes antes del torneo.",
+    );
+    check(
+      typeof a.owner === "string" &&
+        a.owner !== "staff" &&
+        s.entries.some((x) => x.won && x.author === a.owner),
+      "Selecciona a una persona ganadora.",
+    );
+    const list = (s.candidates ??= []),
+      old = list.find((c) => c.owner === a.owner);
+    check(
+      old ? old.id === a.id : !a.id,
+      "Esa persona ya tiene personaje o se modificó su propuesta. Actualiza la página.",
+    );
+    if (a.op === "removeCandidate") {
+      check(old);
+      s.candidates = list.filter((c) => c !== old);
+      return;
+    }
+    check(
+      typeof a.name === "string" && a.name.trim() && a.name.trim().length <= 80,
+      "Escribe el nombre del personaje.",
+    );
+    check(
+      validPortrait(a.image),
+      "Usa un enlace de imagen de AniList o una imagen de 230 × 345 px.",
+    );
+    const candidate = { name: a.name.trim(), image: a.image };
+    if (old) Object.assign(old, candidate);
+    else list.push({ ...candidate, id: randomUUID(), owner: a.owner });
+    return;
+  }
+  if (a.op === "duelVote") {
+    const t = s.tournament,
+      match = t?.rounds.at(-1)?.matches.find((x) => x.id === a.match);
+    check(
+      +now >= duelStart &&
+        !t?.champion &&
+        match &&
+        !match.winner &&
+        match.pair.includes(a.choice),
+      "Este duelo no está disponible.",
+    );
+    check(!match!.votes[u], "Ya emitiste tu voto en este duelo.");
+    match!.votes[u] = a.choice;
+    return;
+  }
   if (a.op === "reveal") {
     check(Number.isInteger(a.month) && Number.isInteger(a.slot));
     const winner = s.entries.filter((x) => x.won === a.month)[a.slot - 1];
@@ -243,6 +305,8 @@ export function apply(s: State, u: string, a: any, now: Date) {
       "Incluye al menos un reto de cada dificultad habilitada.",
     );
     s.ballots[key] = a.ids;
+    const badges = ((s.badges ??= {})[u] ??= []);
+    if (!badges.includes(m)) badges.push(m);
     (s.voteHistory ??= {})[key] = set.map((x) => x.t);
     return;
   }
@@ -375,13 +439,20 @@ export function view(s: State, u: string, now: Date) {
       );
     return { month, texts };
   }).filter((x) => x.texts.length > 0);
+  const badges = new Set(s.badges?.[u] ?? []);
+  for (const h of history) badges.add(h.month);
+  if (badges.size) (s.badges ??= {})[u] = [...badges].sort();
+  const duels = duelView(s, u, now);
   return {
     ...phase,
+    duels,
     now: +now,
     admin,
     name: member.name,
     avatar: member.avatar,
     personal: {
+      badges: [...badges],
+      participationXP: badges.size === 6 ? 3996 : 0,
       history,
       proposals: own.map((x) => ({ id: x.id, t: x.t, m: x.m, d: x.d })),
       monthUsed: own.filter((x) => x.m === m).length,

@@ -2,7 +2,7 @@
 
 De enero a junio de 2027, la comunidad elige seis requisitos de anime al mes. La votación definitiva se realiza en la web. El bot de Discord identifica a los participantes.
 
-**Rama de trabajo** `etapas/votacion-web`. Esta versión necesita revisión antes de incorporarse a `main`. Publicar en main activa Netlify. Comparar la rama con la versión publicada antes de probar en producción.
+**Modo ensayo compartido en Netlify** · [Guía de prueba y retirada de los datos ficticios](ENSAYO.md). La rama main se publica automáticamente. La sesión de Discord es real y los datos del evento se guardan por separado durante el ensayo.
 
 - [Plan, decisiones y etapas](PLAN.md)
 - [Contrato para el responsable del bot y Claude](BOT.md)

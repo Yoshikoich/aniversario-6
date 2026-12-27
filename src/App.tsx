@@ -1,7 +1,13 @@
+import Characters from "./Characters";
 import Profile, { Avatar } from "./Profile";
 import { useState, useEffect, useRef } from "react";
 import type { view } from "./event";
-type Data = ReturnType<typeof view> & { local: boolean; day: number };
+type Data = ReturnType<typeof view> & {
+  local: boolean;
+  day: number;
+  trial?: boolean;
+  steps?: { at: number; title: string }[];
+};
 const levels = ["Fácil", "Medio", "Difícil"],
   colors = ["#81f9ae", "#ffda72", "#ff858f", "#ffe1b2"],
   months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio"];
@@ -55,11 +61,13 @@ export default function App() {
     const sync = () => {
       setProfile("");
       setPage(
-        location.hash === "#resultados"
-          ? "resultados"
-          : location.hash === "#propuestas"
-            ? "propuestas"
-            : "inicio",
+        location.hash === "#personajes"
+          ? "personajes"
+          : location.hash === "#resultados"
+            ? "resultados"
+            : location.hash === "#propuestas"
+              ? "propuestas"
+              : "inicio",
       );
       chooseMonth(undefined);
       setOpened([]);
@@ -77,11 +85,22 @@ export default function App() {
     error("");
     wait(true);
     try {
-      const res = await fetch("/api/event", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ op, ...fields }),
-      });
+      const res = await fetch(
+        import.meta.env.DEV && location.search.includes("practice=1")
+          ? "/api/event?practice=1"
+          : "/api/event",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            op,
+            ...fields,
+            ...(import.meta.env.DEV
+              ? { asMember: location.search.includes("member=1") }
+              : {}),
+          }),
+        },
+      );
       const a = await res.json();
       if (a.signedOut || res.status === 401) {
         set(undefined);
@@ -110,7 +129,7 @@ export default function App() {
         (x: any, y: any) => order.current.get(x.id)! - order.current.get(y.id)!,
       );
       set(a);
-      if (op === "reset") {
+      if (op === "reset" || op === "simulate") {
         setOpened([]);
         chooseMonth(undefined);
       }
@@ -120,7 +139,15 @@ export default function App() {
         celebrate();
       }
       pick(a.votes);
-      tick(Math.ceil((a.end - a.now) / 1000));
+      tick(
+        Math.ceil(
+          ((a.duels.rounds.at(-1)?.end > a.now
+            ? a.duels.rounds.at(-1).end
+            : a.end) -
+            a.now) /
+            1000,
+        ),
+      );
       open("");
       dialog.current?.close();
       if (op !== "read" && op !== "reveal") {
@@ -128,6 +155,7 @@ export default function App() {
         filter(-1);
         dif(-1);
       }
+      return true;
     } catch {
       error("No se pudo conectar al servidor.");
     } finally {
@@ -142,12 +170,25 @@ export default function App() {
     send(token ? "login" : "read", { token });
   }, []);
   useEffect(() => {
-    if (!data?.end || data.local) return;
+    if (
+      !data ||
+      data.local ||
+      data.trial ||
+      (!data.end && !data.duels.rounds.length)
+    )
+      return;
     const t = setInterval(() => tick((n) => n - 1), 1000);
     return () => clearInterval(t);
   }, [data]);
   useEffect(() => {
-    if (seconds === 0 && data?.end && !data.local) send("read");
+    if (
+      seconds === 0 &&
+      data &&
+      !data.local &&
+      !data.trial &&
+      (data.end || data.duels.rounds.length)
+    )
+      send("read");
   }, [seconds]);
   const banner = (
     <header aria-label="Añilist · 6.º Añiversario">
@@ -166,7 +207,7 @@ export default function App() {
       ))}
       <div id="clock">
         {data &&
-          months[data.m - 1] +
+          (data.now >= data.duels.start ? "Julio" : months[data.m - 1]) +
             " · " +
             (data.p === "Votación" ? "Votación" : "Añiversario")}
         {seconds > 0 && (
@@ -385,6 +426,12 @@ export default function App() {
             >
               Resultados
             </a>
+            <a
+              href="#personajes"
+              aria-current={page === "personajes" ? "page" : undefined}
+            >
+              Personajes propuestos
+            </a>
           </div>
           <div className="toolbar">
             <div className="memberGreeting">
@@ -407,15 +454,26 @@ export default function App() {
             <button onClick={() => send("read")}>Actualizar</button>
             {data.local && (
               <>
-                <span>Prueba local · Enero</span>
+                <span>Prueba local</span>
                 <select
                   aria-label="Fase de prueba"
                   value={data.day}
                   onChange={(e) => send("simulate", { day: +e.target.value })}
                 >
-                  {[1, 22, 29].map((day, i) => (
+                  {[1, 22, 29, 182, 183, 184, 185, 188].map((day, i) => (
                     <option key={day} value={day} disabled={day < data.day}>
-                      {["Envíos", "Votación", "Resultados"][i]}
+                      {
+                        [
+                          "Envíos",
+                          "Votación",
+                          "Resultados",
+                          "1 de julio",
+                          "2 de julio",
+                          "3 de julio",
+                          "4 de julio",
+                          "7 de julio",
+                        ][i]
+                      }
                     </option>
                   ))}
                 </select>
@@ -429,6 +487,67 @@ export default function App() {
               </>
             )}
           </div>
+          {data.trial && (
+            <div className="trialBar">
+              <div>
+                <strong>Prueba compartida</strong> ·{" "}
+                {new Intl.DateTimeFormat("es-AR", {
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "America/Argentina/Buenos_Aires",
+                  hourCycle: "h23",
+                }).format(data.now)}{" "}
+                · Argentina
+                <small>
+                  El reloj está pausado. Los votos, las insignias y los premios
+                  de prueba no cuentan para el evento real.
+                </small>
+              </div>
+              {staff && (
+                <div>
+                  <select
+                    disabled={busy || !data.steps?.length}
+                    aria-label="Avanzar prueba"
+                    value=""
+                    onChange={(e) => {
+                      const at = Number(e.target.value);
+                      if (
+                        at &&
+                        confirm(
+                          "¿Avanzar para todo el equipo a " +
+                            e.target.selectedOptions[0].text +
+                            "? Las rondas anteriores se cerrarán.",
+                        )
+                      )
+                        send("simulate", { at });
+                    }}
+                  >
+                    <option value="">Avanzar prueba…</option>
+                    {data.steps?.map((step) => (
+                      <option value={step.at} key={step.at}>
+                        {step.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        prompt(
+                          "Esto borra los votos, las propuestas y las insignias de prueba de todo el equipo. Escribe REINICIAR para confirmar.",
+                        ) === "REINICIAR"
+                      )
+                        send("reset");
+                    }}
+                  >
+                    Reiniciar ensayo
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {staff && (
             <section className="panel">
               <h2>Administración</h2>
@@ -440,14 +559,17 @@ export default function App() {
                   Dificultades por mes
                 </button>
               )}
-              <button onClick={() => show("users")}>Miembros</button>
+              {!data.trial && (
+                <button onClick={() => show("users")}>Miembros</button>
+              )}
               {!archive && (
                 <button onClick={() => show("close")}>Finalizar evento</button>
               )}
             </section>
           )}
           <div id="mobile">
-            {months[m - 1]} · {p}{" "}
+            {data.now >= data.duels.start ? "Julio" : months[m - 1]} ·{" "}
+            {data.now >= data.duels.start ? "Añiversario" : p}{" "}
             {seconds > 0 &&
               "· " +
                 Math.floor(seconds / 86400) +
@@ -464,8 +586,20 @@ export default function App() {
                   <h1>Anuncios</h1>
                   <div className="festival">
                     <strong>✦ Añilist · 6.º Añiversario</strong>
-                    <h2>{headline}</h2>
-                    <p>{summary}</p>
+                    <h2>
+                      {data.now < data.duels.start
+                        ? headline
+                        : data.now < data.duels.end
+                          ? "¡Elige el personaje de la badge!"
+                          : "¡Gracias por participar!"}
+                    </h2>
+                    <p>
+                      {data.now < data.duels.start
+                        ? summary
+                        : data.now < data.duels.end
+                          ? "Vota una vez en cada duelo del 1 al 3 de julio."
+                          : "El resultado del torneo se anuncia el 7 de julio en Añilist."}
+                    </p>
                   </div>
                   {!conceal && resultsMonths.length > 0 && (
                     <a className="previousRound" href="#resultados">
@@ -486,34 +620,75 @@ export default function App() {
                     participante puede ganar hasta tres veces en todo el evento.
                     Los empates se resuelven por sorteo.
                   </details>
+                  <details className="rewards">
+                    <summary>Recompensas</summary>
+                    <h3>Por ganar</h3>
+                    <ul>
+                      <li>
+                        Proponer un personaje para la badge del Añiversario.
+                        Puedes proponer uno en total, aunque ganes varias veces.
+                      </li>
+                      <li>
+                        <strong>2222 XP</strong> por requisito ganador, hasta{" "}
+                        <strong>6666 XP</strong>.
+                      </li>
+                      <li>Participar en el sorteo especial del Añiversario.</li>
+                    </ul>
+                    <h3>Por participar</h3>
+                    <p>
+                      Ganas una insignia por cada mes en que votes, de enero a
+                      junio. Al reunir las seis recibes <strong>3996 XP</strong>{" "}
+                      (666 × 6).
+                    </p>
+                  </details>
                 </section>
-                <section className="roundInfo">
-                  <strong>✦ Ronda {m} de 6</strong>
-                  <h2>{months[m - 1]} 2027</h2>
-                  <p>{p}</p>
-                  <div>
-                    {data.levels.map((i) => (
-                      <span key={i} style={{ color: colors[i] }}>
-                        {levels[i]}
-                      </span>
-                    ))}
-                  </div>
-                  <a
-                    className="primary"
-                    href={conceal ? "#resultados" : "#propuestas"}
-                  >
-                    {conceal
-                      ? "Ver resultados"
-                      : voting && !locked
-                        ? "Ir a votar"
-                        : editing
-                          ? "Ir a propuestas"
-                          : "Ver propuestas"}{" "}
-                    →
-                  </a>
-                </section>
+                {data.now >= data.duels.start ? (
+                  <section className="roundInfo">
+                    <strong>✦ Añiversario</strong>
+                    <h2>Julio 2027</h2>
+                    <p>
+                      {data.now < data.duels.end
+                        ? "Votación de personajes"
+                        : "Votación terminada"}
+                    </p>
+                    <a className="primary" href="#personajes">
+                      {data.now < data.duels.end
+                        ? "Ir a los duelos"
+                        : "Ver personajes"}{" "}
+                      →
+                    </a>
+                  </section>
+                ) : (
+                  <section className="roundInfo">
+                    <strong>✦ Ronda {m} de 6</strong>
+                    <h2>{months[m - 1]} 2027</h2>
+                    <p>{p}</p>
+                    <div>
+                      {data.levels.map((i) => (
+                        <span key={i} style={{ color: colors[i] }}>
+                          {levels[i]}
+                        </span>
+                      ))}
+                    </div>
+                    <a
+                      className="primary"
+                      href={conceal ? "#resultados" : "#propuestas"}
+                    >
+                      {conceal
+                        ? "Ver resultados"
+                        : voting && !locked
+                          ? "Ir a votar"
+                          : editing
+                            ? "Ir a propuestas"
+                            : "Ver propuestas"}{" "}
+                      →
+                    </a>
+                  </section>
+                )}
               </div>
             </div>
+          ) : page === "personajes" ? (
+            <Characters data={data} staff={staff} send={send} busy={busy} />
           ) : page === "resultados" ? (
             <div className="resultsPage">
               <h1>Resultados</h1>

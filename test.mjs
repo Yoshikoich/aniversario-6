@@ -324,3 +324,169 @@ test("Historial de voto privado conserva el texto original", () => {
   assert.equal(view(s, "2", day(24)).personal.history[0].texts[0], original);
   assert.deepEqual(view(s, "3", day(24)).personal.history, []);
 });
+
+import {
+  duelStart,
+  duelEnd,
+  advanceDuels,
+  duelView,
+  validPortrait,
+} from "./src/duels.ts";
+const photo =
+  "https://s4.anilist.co/file/anilistcdn/character/large/b171138-WuRvetNXkHiF.png";
+const nomination = (owner) => ({
+  op: "candidate",
+  owner,
+  name: "Personaje " + owner,
+  image: photo,
+});
+test("Solo staff, una candidatura por ganador aunque gane varias veces, editable hasta julio", () => {
+  const s = initial(true);
+  s.entries.length = 6;
+  s.entries[1].author = "1";
+  advance(s, day(22));
+  assert.throws(() => apply(s, "2", nomination("1"), day(23)));
+  for (const invalid of ["staff", "2", "99"])
+    assert.throws(() => apply(s, "1", nomination(invalid), day(23)));
+  assert.ok(validPortrait(photo));
+  for (const bad of [
+    "javascript:alert(1)",
+    photo.replace(".co/", ".co.ejemplo.com/"),
+    "data:image/webp;base64,AAAA",
+  ])
+    assert.ok(!validPortrait(bad));
+  apply(s, "1", nomination("1"), day(23));
+  assert.throws(() => apply(s, "1", nomination("1"), day(23)));
+  const id = s.candidates[0].id;
+  apply(s, "1", { ...nomination("1"), id, name: "Corrección" }, day(24));
+  assert.equal(s.candidates.length, 1);
+  assert.equal(s.candidates[0].name, "Corrección");
+  assert.deepEqual(view(s, "2", day(24)).duels.owners, []);
+  assert.equal(view(s, "2", day(24)).duels.candidates[0].owner, undefined);
+  apply(s, "1", { op: "removeCandidate", owner: "1", id }, day(25));
+  assert.equal(s.candidates.length, 0);
+  apply(s, "1", nomination("1"), day(26));
+  assert.throws(() => apply(s, "1", nomination("3"), day(1, 7)));
+  assert.equal(view(s, "1", day(1, 7)).duels.champion, undefined);
+  assert.equal(view(s, "1", day(4, 7)).duels.champion, s.candidates[0].id);
+});
+function bracket(n) {
+  const s = initial(true);
+  s.closed = true;
+  s.candidates = Array.from({ length: n }, (_, i) => ({
+    id: "c" + i,
+    owner: String(i + 1),
+    name: "C" + i,
+    image: photo,
+  }));
+  return s;
+}
+test("Los cuadros de 2 a 36 personajes se resuelven en 72 horas, sin duplicados y con desempate persistente", () => {
+  for (let n = 2; n <= 36; n++) {
+    const s = bracket(n);
+    advanceDuels(s, new Date(duelStart - 1), () => true);
+    assert.equal(s.tournament, undefined);
+    advanceDuels(s, new Date(duelStart), () => true);
+    const first = s.tournament.rounds[0];
+    assert.equal(
+      new Set([...first.bye, ...first.matches.flatMap((m) => m.pair)]).size,
+      n,
+    );
+    advanceDuels(s, new Date(duelEnd - 1), () => true);
+    assert.equal(s.tournament.champion, undefined);
+    assert.equal(s.tournament.rounds.at(-1).end, duelEnd);
+    advanceDuels(s, new Date(duelEnd), () => true);
+    const winner = s.tournament.champion;
+    assert.ok(winner);
+    assert.equal(s.tournament.rounds.flatMap((r) => r.matches).length, n - 1);
+    assert.ok(
+      s.tournament.rounds.every((r) =>
+        r.matches.every((m) => m.draw && m.pair.includes(m.winner)),
+      ),
+    );
+    advanceDuels(s, day(7, 7), () => true);
+    assert.equal(s.tournament.champion, winner);
+  }
+});
+test("Un voto por duelo y el resultado final del 4 sigue siendo privado después del 7", () => {
+  const s = bracket(4),
+    start = day(1, 7);
+  const matches = view(s, "2", start).duels.rounds[0].matches;
+  const vote = (m) => ({ op: "duelVote", match: m.id, choice: m.pair[0] });
+  assert.throws(() =>
+    apply(s, "2", { ...vote(matches[0]), choice: matches[1].pair[0] }, start),
+  );
+  for (const m of matches) apply(s, "2", vote(m), start);
+  assert.throws(() => apply(s, "2", vote(matches[0]), start));
+  const last = view(s, "2", day(3, 7)).duels.rounds[1].matches[0];
+  assert.deepEqual(
+    last.pair,
+    matches.map((m) => m.pair[0]),
+  );
+  assert.throws(() => apply(s, "3", vote(matches[1]), day(3, 7)));
+  apply(s, "2", vote(last), day(3, 7));
+  assert.throws(() => apply(s, "3", vote(last), day(4, 7)));
+  assert.equal(view(s, "1", day(4, 7)).duels.champion, last.pair[0]);
+  for (const d of [4, 7, 31]) {
+    const v = view(s, "3", day(d, 7)).duels;
+    assert.equal(v.champion, undefined);
+    assert.equal(v.rounds[1].matches[0].winner, undefined);
+    assert.equal(v.rounds[1].matches[0].draw, undefined);
+    assert.equal(v.rounds[1].matches[0].choice, undefined);
+  }
+});
+test("Seis insignias por seis meses de voto, sin incluir los duelos", () => {
+  const s = bracket(2);
+  for (let m = 1; m <= 6; m++) {
+    s.ballots[m + ":2"] = ["a", "b", "c"];
+    const v = view(s, "2", day(2, 7)).personal;
+    assert.equal(v.badges.length, m);
+    assert.equal(v.participationXP, m === 6 ? 3996 : 0);
+  }
+  assert.equal(view(s, "3", day(2, 7)).personal.badges.length, 0);
+});
+
+import { rehearse } from "./src/rehearsal.ts";
+test("Ensayo compartido con seis insignias, calendario del staff y reinicio aislado", () => {
+  const root = initial(),
+    admin = "100000000000000001",
+    member = "100000000000000002";
+  root.members[admin] = { name: "Staff real", admin: true, blocked: false };
+  root.members[member] = { name: "Luna", admin: false, blocked: false };
+  root.tickets.test = { uid: member, until: 999, kind: "session" };
+  const before = structuredClone(root);
+  const call = (op, user = admin, args = {}) =>
+    rehearse(root, user, { op, ...args });
+  const move = (at) => call("simulate", admin, { at });
+  assert.equal(call("read").p, "Envíos");
+  assert.throws(() => call("simulate", member, { at: +day(22) }));
+  assert.throws(() => call("reset", member));
+  assert.throws(() => call("block", admin, { uid: member }));
+  for (let m = 1; m <= 6; m++) {
+    const v = move(+day(22, m));
+    assert.equal(v.p, "Votación");
+    const ids = [0, 1, 2].map(
+      (d) => v.entries.find((x) => !x.won && x.d === d).id,
+    );
+    const ballot = call("vote", member, { ids });
+    assert.equal(ballot.personal.badges.length, m);
+    assert.equal(call("read", member).personal.badges.length, m);
+    assert.equal(root.rehearsal.badges[member].length, m);
+  }
+  const june = move(+day(29, 6));
+  assert.equal(june.winnerTotal, 36);
+  assert.equal(call("read", member).personal.participationXP, 3996);
+  for (const { uid } of june.duels.owners.slice(0, 4))
+    call("candidate", admin, nomination(uid));
+  const july = move(duelStart);
+  assert.equal(july.duels.rounds.length, 1);
+  const final = move(july.steps[0].at);
+  assert.equal(final.duels.rounds.length, 2);
+  assert.ok(move(duelEnd).duels.champion);
+  assert.equal(call("read", member).duels.champion, undefined);
+  const { rehearsal, ...unaffected } = root;
+  assert.deepEqual(unaffected, before);
+  call("reset");
+  assert.deepEqual(call("read", member).personal.badges, []);
+  assert.deepEqual(root.tickets, before.tickets);
+});

@@ -57,9 +57,11 @@ Implementada en la rama web. Falta conectar y probar los campos nuevos y los avi
 
 La rama usa src/identity.ts para membresía y sesiones, src/Profile.tsx para el perfil y src/event.ts para votos y recuerdos. Las miniaturas PNG se conservan dentro del JSON existente, con copia histórica por victoria y límite de 16 KiB cada una. Vigilar el peso de la fila antes del evento. El perfil personal conserva el texto confirmado de cada voto nuevo. Para votos anteriores a la etapa 2 solo se dispone del requisito actual o de la indicación de retirada. La prueba local simula el cierre de sesión hasta recargar.
 
-## Etapa 3 · Inicio y anuncios
+## Etapa 3 · Inicio y avisos automáticos
 
-Menú superior con Inicio, Propuestas y Resultados. Inicio incorpora anuncios predeterminados de apertura y cierre según el mes y la fase, además de un aviso durante la votación. El de cierre enlaza a Resultados. Propuestas mantiene la lista sin farolillos ni filtro de ganadoras. Quedan pendientes el editor de anuncios y el carrusel. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y enlace a Resultados. Ningún anuncio o ganador se carga públicamente sin sesión.
+Menú superior con Inicio, Propuestas, Resultados y Personajes propuestos. Inicio incorpora anuncios predeterminados de apertura y cierre según el mes y la fase, además de un aviso durante la votación. El de cierre enlaza a Resultados. Propuestas mantiene la lista sin farolillos ni filtro de ganadoras. Se conservan los avisos automáticos. El editor de anuncios y el carrusel se aplazaron por decisión del equipo. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y enlace a Resultados. Ningún anuncio o ganador se carga públicamente sin sesión.
+
+### Ideas aplazadas fuera del alcance actual
 
 - Administración crea, edita, elimina y programa con fecha y hora argentina. Caducidad opcional. Al vencer desaparece de Inicio y permanece en el archivo administrativo.
 - Editor visual con formato, enlaces e imágenes opcionales. Adjuntar por URL, archivo, pegado o arrastre. Previsualizar y quitar antes de publicar. Las cargas propias irán a Supabase Storage privado. Validar tipo y tamaño, restringir URL y sanear el contenido antes de mostrarlo.
@@ -72,3 +74,13 @@ Seis grupos de seis farolillos. La pestaña Resultados ya reúne seis farolillos
 ## Etapa 5 · Validación y publicación
 
 Probar en un entorno aislado con usuarios reales de ensayo, sesiones simultáneas y datos recuperables. Verificar visualmente escritorio y móvil, el cambio de febrero a marzo, el límite de tres, bajas y regresos, permisos y archivo. Revisar uso de imágenes y tratamiento de datos antes de abrir el evento. Revisar la rama, integrar en main, comprobar el despliegue y verificar que la entrada sea pública y los datos de miembros permanezcan privados. No anunciar resultados reales durante las pruebas.
+
+## Recompensas, personajes y torneo de julio
+
+La web live se usa en [modo ensayo](ENSAYO.md). La cuenta y los permisos vienen de Discord. Todo lo simulado está aislado dentro de rehearsal.
+
+- Inicio → Recompensas, debajo de Reglamento. Cada ganador puede proponer un único personaje en todo el evento. Premio de 2222 XP por requisito ganador hasta 6666 XP y participación en el sorteo especial del Añiversario.
+- Cada papeleta mensual confirmada acredita una insignia persistente al ID del miembro para ese mes. Se muestra en Perfil → Votos. Las seis de enero a junio dan derecho a 3996 XP, equivalentes a 666 × 6. No hay abonos parciales ni por votar en julio. La entrega de XP y el sorteo especial quedan a cargo del staff.
+- Solo el staff puede registrar, corregir y retirar las propuestas de personajes hasta el inicio de julio. La galería admite enlaces de imágenes de AniList o archivos PNG, JPG y WebP de hasta 8 MB. Los archivos se recortan en el navegador a 230 × 345 px y se guardan en WebP de hasta 32 KiB. Las URL dependen de la disponibilidad del servidor externo.
+- Del 1 de julio de 2027 a las 00:00 hasta el 4 a las 00:00, hora de Argentina. Eliminación directa, un voto confirmado por miembro y duelo. Repartir las 72 horas entre las rondas, con límites redondeados hacia arriba a la hora entera. Se sortean los cruces iniciales y los pases necesarios. Los empates, incluso sin votos, se resuelven por sorteo persistente. Con un solo personaje pasa automáticamente. Sin candidatos no hay ganador.
+- Desde el 4 solo se informa al staff del ganador para preparar la badge. El 7 el equipo publica manualmente en Añilist. El sitio nunca anuncia el ganador a miembros normales. No hay carga de imagen final en la web. Las insignias mensuales son independientes del personaje ganador.

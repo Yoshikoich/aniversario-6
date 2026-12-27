@@ -123,6 +123,26 @@ export default function Profile({
           )}
           {own && tab === 1 && (
             <>
+              <h3>Insignias de participación</h3>
+              <div className="monthBadges">
+                {months.map((month, i) => (
+                  <span
+                    key={month}
+                    title={month}
+                    className={
+                      data.personal.badges.includes(i + 1) ? "earned" : ""
+                    }
+                  >
+                    <b>{data.personal.badges.includes(i + 1) ? "★" : "☆"}</b>
+                    {month.slice(0, 3)}
+                  </span>
+                ))}
+              </div>
+              <p>
+                {data.personal.participationXP
+                  ? "¡Seis insignias! Recompensa de 3996 XP."
+                  : "Reúne las seis insignias para ganar 3996 XP."}
+              </p>
               <h3>Mis votos</h3>
               {!history.some((h) => h.month === data.m) && (
                 <p>
@@ -159,6 +179,7 @@ export default function Profile({
                       {months[x.won! - 1]} · {x.author}
                     </small>
                     {x.t}
+                    {own && <small>2222 XP</small>}
                   </div>
                 </div>
               ))}

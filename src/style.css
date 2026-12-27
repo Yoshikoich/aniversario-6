@@ -1287,3 +1287,238 @@ dialog.profile {
     width: clamp(32px, 10vw, 44px);
   }
 }
+.rewards h3,
+.characters h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #ffce8a;
+  margin: 18px 0 6px;
+}
+.rewards ul {
+  list-style: disc;
+  padding-left: 22px;
+}
+.rewards li,
+.rewards p,
+.characters > p {
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.monthBadges {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 14px 0;
+}
+.monthBadges span {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  color: #c6b8b0;
+}
+.monthBadges b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #34272c;
+  border: 1px dashed #765960;
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+.monthBadges .earned b {
+  background: linear-gradient(135deg, #ffe599, #ffad43);
+  color: #842131;
+  border: 2px solid #ffecbc;
+}
+.characters h1 {
+  overflow-wrap: anywhere;
+}
+.characters > p {
+  color: #efd6b9;
+}
+.characters .characterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 230px));
+  gap: 18px;
+  justify-content: center;
+  margin: 22px 0;
+}
+.character {
+  margin: 0;
+  width: 100%;
+  max-width: 230px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #764448;
+  background: #271b1f;
+}
+.character img,
+.noImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+}
+.noImage {
+  display: grid;
+  place-items: center;
+  background: #361c24;
+}
+.character figcaption {
+  text-align: center;
+  font-size: 17px;
+  font-weight: bold;
+  padding: 12px 6px;
+  color: #ffdeab;
+  overflow-wrap: anywhere;
+}
+.candidateEditor fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.candidateEditor label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.candidateEditor input,
+.candidateEditor select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.candidateEditor input::file-selector-button {
+  color: #ffcb75;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.candidateActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.candidateEditor .character,
+.privateBadge .character {
+  margin: 14px auto;
+}
+.privateBadge summary {
+  cursor: pointer;
+  color: #ffca79;
+  font-weight: bold;
+}
+.duel {
+  max-width: 660px;
+  margin: 24px auto;
+  padding: 18px;
+  border: 1px solid #60393e;
+  border-radius: 18px;
+  background: linear-gradient(140deg, #391b23, #20191c);
+}
+.duel h3 {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffd48e;
+  margin-bottom: 15px;
+}
+.pairing {
+  display: grid;
+  position: relative;
+  justify-content: center;
+  grid-template-columns: repeat(2, minmax(0, 230px));
+  gap: 58px;
+}
+.pairing:before {
+  content: "VS";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  font-size: 21px;
+  color: #ffca76;
+  font-style: italic;
+  text-shadow: 0 2px 6px #ae1829;
+}
+.pairing > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.pairing button {
+  margin-top: auto;
+}
+.pairing button.primary:disabled {
+  opacity: 1;
+}
+@media (max-width: 700px) {
+  .siteTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 12px;
+  }
+  .siteTabs a {
+    justify-content: center;
+    min-height: 42px;
+    font-size: clamp(13px, 3.6vw, 16px);
+    text-align: center;
+    line-height: 1.15;
+  }
+  .siteTabs a img {
+    width: 36px;
+  }
+  .characters .characterGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .duel {
+    padding: 10px;
+  }
+  .pairing {
+    gap: 28px;
+  }
+  .pairing:before {
+    font-size: 15px;
+  }
+  .character figcaption {
+    font-size: 14px;
+  }
+  .pairing button {
+    padding: 10px 2px;
+  }
+}
+.trialBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: #2b211d;
+  border-left: 3px solid #db9348;
+  padding: 12px 15px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  color: #ffda9b;
+  font-size: 14px;
+}
+.trialBar small {
+  display: block;
+  color: #edd6c8;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.trialBar select,
+.trialBar button {
+  max-width: 100%;
+  font-size: 14px;
+  padding: 8px;
+  margin: 4px 6px 4px 0;
+}
+.trialBar div {
+  min-width: 0;
+}
