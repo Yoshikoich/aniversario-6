@@ -2,19 +2,11 @@ import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync, renameSync, existsSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
-import {
-  initial,
-  apply,
-  view,
-  advance,
-  check,
-  Rule,
-  type State,
-} from "../../event";
+import { initial, apply, view, check, Rule, type State } from "../../event";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const env = (k: string) => process.env[k] || import.meta.env[k];
 const local = import.meta.env.DEV && !env("SUPABASE_URL");
-const file = "event.local.json";
+const file = "rounds.local.json";
 export const POST: APIRoute = async ({ request, cookies, url }) => {
   const reply = (v: any, status = 200) =>
     Response.json(v, {
@@ -83,17 +75,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
             link: env("SITE_ORIGIN") + "/#login=" + token(a.uid, "login", 300),
           };
         } else {
-          check(a.op === "finalists");
-          const { m, p } = advance(s, now);
-          out = {
-            month: m,
-            phase: p,
-            items: (s.finals[m] || []).map(({ id, t, d }) => ({
-              id,
-              text: t,
-              difficulty: ["Fácil", "Medio", "Difícil"][d],
-            })),
-          };
+          check(false, "Operación del bot no disponible");
         }
       } else {
         let u = "1";
@@ -106,7 +88,8 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           if (!ticket || ticket.kind !== (login ? "login" : "session"))
             return reply(
               {
-                error: "Para iniciar sesión, escribe /aniversario en el servidor de Discord de Añilist y pulsa «Participar» en la respuesta del bot.",
+                error:
+                  "Para iniciar sesión, escribe /aniversario en el servidor de Discord de Añilist y pulsa «Participar» en la respuesta del bot.",
               },
               401,
             );
@@ -118,7 +101,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           }
         }
         if (local && a.op === "simulate") {
-          check([1, 18, 25, 26, 29].includes(a.day) && a.day >= s.day);
+          check([1, 22, 29].includes(a.day) && a.day >= s.day);
           s.day = a.day;
           now = new Date(Date.UTC(2027, 0, a.day, 12));
         } else if (local && a.op === "reset") {

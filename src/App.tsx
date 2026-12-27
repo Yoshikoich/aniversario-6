@@ -15,6 +15,25 @@ const options = (a: string[]) =>
       {v}
     </option>
   ));
+function celebrate() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement("span");
+    piece.style.cssText =
+      "position:fixed;z-index:30;top:-12px;pointer-events:none;width:7px;height:12px;left:" +
+      Math.random() * 100 +
+      "%;background:" +
+      ["#e52c44", "#ffca55", "#fff8ed"][i % 3];
+    document.body.append(piece);
+    piece.animate(
+      [
+        { transform: "rotate(0)" },
+        { transform: "translate(30px,105vh) rotate(680deg)" },
+      ],
+      { duration: 1600 + Math.random() * 1500, delay: Math.random() * 500 },
+    ).onfinish = () => piece.remove();
+  }
+}
 export default function App() {
   const [data, set] = useState<Data>(),
     [err, error] = useState(""),
@@ -27,6 +46,7 @@ export default function App() {
     [text, write] = useState(""),
     [busy, wait] = useState(false),
     [seconds, tick] = useState(0);
+  const [round, setRound] = useState(1);
   const dialog = useRef<HTMLDialogElement>(null),
     started = useRef(false),
     order = useRef(new Map<string, number>());
@@ -51,11 +71,17 @@ export default function App() {
         (x: any, y: any) => order.current.get(x.id)! - order.current.get(y.id)!,
       );
       set(a);
+      if (op === "reveal") {
+        search("");
+        dif(-1);
+        filter(3);
+        celebrate();
+      }
       pick(a.votes);
-      tick(Math.floor((a.end - a.now) / 1000));
+      tick(Math.ceil((a.end - a.now) / 1000));
       open("");
       dialog.current?.close();
-      if (op !== "read") {
+      if (op !== "read" && op !== "reveal") {
         search("");
         filter(-1);
         dif(-1);
@@ -100,7 +126,7 @@ export default function App() {
         {data &&
           months[data.m - 1] +
             " · " +
-            (data.p === "Prevotación" ? "Prevotación" : "Añiversario")}
+            (data.p === "Votación" ? "Votación" : "Añiversario")}
         {seconds > 0 && (
           <time>
             {Math.floor(seconds / 86400)} d {Math.floor(seconds / 3600) % 24} h{" "}
@@ -122,17 +148,20 @@ export default function App() {
     );
   const { entries, p, m } = data,
     staff = admin && data.admin,
-    voting = p === "Prevotación",
+    voting = p === "Votación",
     locked = !!data.votes.length,
     editing = p === "Envíos",
-    final = ["Discord", "Finalistas", "Resultados"].includes(p),
     archive = p === "Archivo";
   const selected = entries.filter((x) => ids.includes(x.id)),
-    missing = levels.filter((_, i) => !selected.some((x) => x.d === i)),
+    missing = levels.filter(
+      (_, i) => data.levels.includes(i) && !selected.some((x) => x.d === i),
+    ),
     item = entries.find((x) => x.id === mode);
   const show = (v: string) => {
     error("");
     open(v);
+    if (v === "settings")
+      setRound(data.rounds.find((r) => r.editable)?.month ?? m);
     write(entries.find((x) => x.id === v)?.t || "");
     dialog.current?.showModal();
   };
@@ -145,14 +174,10 @@ export default function App() {
   );
   const list = entries.filter(
     (x) =>
-      (archive || final || !x.won) &&
-      (f !== -1 || !final || x.final) &&
+      (archive || !x.won || f === 3) &&
       (d < 0 || d === x.d) &&
       norm(x.t).includes(norm(q)) &&
-      (f < 0 ||
-        [x.mine, data.votes.includes(x.id), x.m === m, x.past, true, !!x.won][
-          f
-        ]),
+      (f < 0 || [x.mine, data.votes.includes(x.id), x.m === m, !!x.won][f]),
   );
   const choose = (id: string) => {
     error("");
@@ -168,6 +193,7 @@ export default function App() {
         <main>
           {" "}
           <div className="toolbar">
+            <strong>Hola, {data.name}</strong>
             {data.admin && (
               <button onClick={() => manage(!admin)}>
                 {admin ? "Cerrar panel" : "Administración"}
@@ -182,17 +208,9 @@ export default function App() {
                   value={data.day}
                   onChange={(e) => send("simulate", { day: +e.target.value })}
                 >
-                  {[1, 18, 25, 26, 29].map((day, i) => (
+                  {[1, 22, 29].map((day, i) => (
                     <option key={day} value={day} disabled={day < data.day}>
-                      {
-                        [
-                          "Envíos",
-                          "Prevotación",
-                          "Finalistas",
-                          "Discord",
-                          "Resultados",
-                        ][i]
-                      }
+                      {["Envíos", "Votación", "Resultados"][i]}
                     </option>
                   ))}
                 </select>
@@ -209,13 +227,13 @@ export default function App() {
           {staff && !archive && (
             <section className="panel">
               <h2>Administración</h2>
-              <button onClick={() => show("settings")}>Fechas</button>
+              <button
+                disabled={!data.rounds.some((r) => r.editable)}
+                onClick={() => show("settings")}
+              >
+                Dificultades por mes
+              </button>
               <button onClick={() => show("users")}>Miembros</button>
-              {["Resultados", "Discord"].includes(p) && (
-                <button onClick={() => show("winners")}>
-                  Registrar ganadores
-                </button>
-              )}
               <button onClick={() => show("close")}>Finalizar evento</button>
             </section>
           )}
@@ -231,16 +249,8 @@ export default function App() {
                 " min"}
           </div>
           <div className="row">
-            <h1>
-              {archive
-                ? "¡Gracias por participar!"
-                : final && f === -1
-                  ? "Finalistas"
-                  : "Propuestas"}
-            </h1>
-            {(editing ||
-              (staff &&
-                ["Faltan propuestas", "Falta una dificultad"].includes(p))) && (
+            <h1>{archive ? "¡Gracias por participar!" : "Propuestas"}</h1>
+            {(editing || (staff && p === "Falta una dificultad")) && (
               <button className="primary" onClick={() => show("new")}>
                 ＋ Proponer
               </button>
@@ -249,14 +259,17 @@ export default function App() {
               <aside>
                 <div>
                   <div id="hearts">
-                    {[0, 1, 2, 3, 3, 3].map((n, i) => (
+                    {[
+                      ...data.levels,
+                      ...Array(6 - data.levels.length).fill(3),
+                    ].map((n, i) => (
                       <i
                         key={i}
                         style={{ "--c": colors[n] } as any}
                         className={
                           (
-                            i < 3
-                              ? missing.includes(levels[i])
+                            i < data.levels.length
+                              ? missing.includes(levels[n])
                               : i >= ids.length + missing.length
                           )
                             ? "empty"
@@ -270,7 +283,9 @@ export default function App() {
                       ? "Votación definitiva"
                       : missing.length
                         ? "Falta " + missing.join(" · ")
-                        : 6 - ids.length + " votos libres"}
+                        : ids.length < 3
+                          ? "Elige al menos 3"
+                          : 6 - ids.length + " votos libres"}
                   </small>
                 </div>
                 <button
@@ -279,7 +294,9 @@ export default function App() {
                   onClick={() =>
                     missing.length
                       ? error("Falta " + missing.join(" · "))
-                      : show("vote")
+                      : ids.length < 3
+                        ? error("Selecciona al menos tres requisitos.")
+                        : show("vote")
                   }
                 >
                   {locked ? "Votos enviados" : "Confirmar votos"}
@@ -287,18 +304,37 @@ export default function App() {
               </aside>
             )}
           </div>
+          {(editing || voting) && (
+            <p className="my-3">
+              Dificultades del mes ·{" "}
+              {data.levels.map((n) => levels[n]).join(" · ")}
+            </p>
+          )}
           {!voting && (
             <p className="mt-3 text-amber-100">
               {archive
                 ? "Retos ganadores y archivo del Añiversario"
                 : editing
-                  ? "Envíos abiertos · La prevotación comienza el día " +
-                    data.dates[0]
-                  : p === "Discord"
-                    ? "Votación definitiva en Discord"
+                  ? "Envíos abiertos · Votación del 22 al 28 (Argentina)"
+                  : p === "Cierre pendiente"
+                    ? "No hay seis plazas elegibles. El staff completará los retos pendientes."
                     : p}
             </p>
           )}
+          {data.pending.map((month) => (
+            <div className="panel" key={month}>
+              <strong>
+                ¡Resultados de {months[month - 1].toLowerCase()} disponibles!
+              </strong>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => send("reveal", { month })}
+              >
+                Revelar ganadores
+              </button>
+            </div>
+          ))}
           {archive && (
             <ol className="panel">
               {entries
@@ -321,14 +357,7 @@ export default function App() {
             />
             {[
               levels,
-              [
-                "Mis propuestas",
-                "Mis votos",
-                "Este mes",
-                "Finalistas anteriores",
-                "Todas",
-                "Ganadoras",
-              ],
+              ["Mis propuestas", "Mis votos", "Este mes", "Ganadoras"],
             ].map((a, i) => (
               <select
                 key={i}
@@ -342,7 +371,13 @@ export default function App() {
             ))}
           </nav>
           <section id="cards" className="list">
-            {!list.length && <p>Sin propuestas para esta selección.</p>}
+            {!list.length && (
+              <p>
+                {data.pending.length && (archive || p === "Resultados")
+                  ? "Revela los resultados para ver los retos."
+                  : "Sin propuestas para esta selección."}
+              </p>
+            )}
             {list.map((x) => (
               <article
                 key={x.id}
@@ -369,7 +404,7 @@ export default function App() {
                   )}
                 </p>
                 <div className={editing && (x.mine || staff) ? "own" : ""}>
-                  {voting ? (
+                  {x.won ? null : voting ? (
                     <button
                       className="vote"
                       disabled={locked}
@@ -415,11 +450,10 @@ export default function App() {
                         .filter(Boolean),
                     });
                 } else if (mode === "vote") send("vote", { ids });
-                else if (mode === "winners")
-                  send(mode, { ids: v.getAll("id") });
                 else if (mode === "settings")
                   send(mode, {
-                    dates: v.getAll("date").map(Number),
+                    month: Number(v.get("month")),
+                    levels: v.getAll("levels").map(Number),
                   });
                 else
                   send("save", {
@@ -433,9 +467,8 @@ export default function App() {
               {mode === "close" ? (
                 <>
                   <h2>Completar el Añiversario</h2>Escribe los{" "}
-                  {36 - entries.filter((x) => x.won).length} retos que faltan,
-                  uno por línea. Se acreditarán al staff y el archivo quedará en
-                  modo lectura.
+                  {36 - data.winnerTotal} retos que faltan, uno por línea. Se
+                  acreditarán al staff y el archivo quedará en modo lectura.
                   <textarea name="extra" rows={9} />
                 </>
               ) : mode === "vote" ? (
@@ -450,24 +483,42 @@ export default function App() {
                 </>
               ) : mode === "settings" ? (
                 <>
-                  <h2>Primer día de cada fase · UTC</h2>
-                  {data.dates.map((n, i) => (
-                    <label className="block" key={i}>
-                      {
-                        ["Prevotación", "Finalistas", "Discord", "Resultados"][
-                          i
-                        ]
-                      }{" "}
-                      <input
-                        name="date"
-                        type="number"
-                        required
-                        min="2"
-                        max="29"
-                        defaultValue={n}
-                      />
-                    </label>
-                  ))}
+                  <h2>Dificultades por mes</h2>
+                  <p>
+                    Los cambios se permiten hasta el día 21 de cada mes, hora
+                    argentina.
+                  </p>
+                  <select
+                    name="month"
+                    aria-label="Ronda"
+                    value={round}
+                    onChange={(e) => setRound(+e.target.value)}
+                  >
+                    {data.rounds.map((r) => (
+                      <option
+                        key={r.month}
+                        value={r.month}
+                        disabled={!r.editable}
+                      >
+                        {months[r.month - 1]}
+                      </option>
+                    ))}
+                  </select>
+                  <div key={round}>
+                    {levels.map((l, i) => (
+                      <label className="block my-3" key={i}>
+                        <input
+                          type="checkbox"
+                          name="levels"
+                          value={i}
+                          defaultChecked={data.rounds[
+                            round - 1
+                          ]?.levels.includes(i)}
+                        />{" "}
+                        {l}
+                      </label>
+                    ))}
+                  </div>
                 </>
               ) : mode === "users" ? (
                 <>
@@ -483,17 +534,6 @@ export default function App() {
                       </button>
                     </p>
                   ))}
-                </>
-              ) : mode === "winners" ? (
-                <>
-                  <h2>Elige los seis ganadores de Discord</h2>
-                  {entries
-                    .filter((x) => x.final)
-                    .map((x) => (
-                      <label key={x.id} className="block my-3">
-                        <input type="checkbox" name="id" value={x.id} /> {x.t}
-                      </label>
-                    ))}
                 </>
               ) : (
                 <>
@@ -512,10 +552,20 @@ export default function App() {
                   <label>
                     Dificultad aproximada
                     <select name="d" defaultValue={item?.d}>
-                      {options(levels)}
+                      {data.levels
+                        .filter(
+                          (n) =>
+                            p !== "Falta una dificultad" ||
+                            !entries.some((x) => !x.won && x.d === n),
+                        )
+                        .map((n) => (
+                          <option key={n} value={n}>
+                            {levels[n]}
+                          </option>
+                        ))}
                     </select>
                   </label>
-                  {staff && !item && (
+                  {staff && !item && editing && (
                     <label>
                       <input type="checkbox" name="staff" /> Requisito del staff
                     </label>

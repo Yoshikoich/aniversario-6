@@ -8,6 +8,7 @@ type Entry = {
   m: number;
   supplement?: boolean;
   won?: number;
+  winnerName?: string;
 };
 type Member = { name: string; admin: boolean; blocked: boolean };
 export type State = {
@@ -15,8 +16,9 @@ export type State = {
   tickets: Record<string, { uid: string; until: number; kind: string }>;
   entries: Entry[];
   ballots: Record<string, string[]>;
-  finals: Record<string, Entry[]>;
-  dates: number[];
+  rounds?: Record<number, number[]>;
+  reveals?: Record<string, number[]>;
+
   closed: boolean;
   day: number;
 };
@@ -26,8 +28,7 @@ export function initial(local = false): State {
     tickets: {},
     entries: [],
     ballots: {},
-    finals: {},
-    dates: [18, 25, 26, 29],
+
     closed: false,
     day: 1,
   };
@@ -53,95 +54,146 @@ export class Rule extends Error {}
 export function check(ok: unknown, msg = "Acción no disponible") {
   if (!ok) throw new Rule(msg);
 }
+// El calendario de enero a junio de 2027 usa la medianoche de Buenos Aires.
+const midnight = (month: number, day: number) =>
+  Date.UTC(2027, month - 1, day, 3);
+export const difficulties = (s: State, m: number) => s.rounds?.[m] ?? [0, 1, 2];
 export function clock(s: State, now: Date) {
-  let m = now.getUTCMonth() + 1,
-    d = now.getUTCDate(),
-    y = now.getUTCFullYear(),
-    [a, b, c, e] = s.dates;
-  if (s.closed || y > 2027 || (y === 2027 && m > 6))
-    return { m: 6, p: "Archivo", end: 0 };
-  if (y < 2027) return { m: 1, p: "Próximamente", end: Date.UTC(2027, 0, 1) };
-  let stage = [
-    [a, "Envíos"],
-    [b, "Prevotación"],
-    [c, "Finalistas"],
-    [e, "Discord"],
-    [32, "Resultados"],
-  ] as const;
-  let [day, p] = stage.find(([day]) => d < day)!;
-  return {
-    m,
-    p: p as string,
-    end: Math.min(Date.UTC(y, m - 1, day), Date.UTC(y, m, 1)),
-  };
+  const time = now.getTime();
+  if (s.closed || time >= midnight(7, 1)) return { m: 6, p: "Archivo", end: 0 };
+  if (time < midnight(1, 1))
+    return { m: 1, p: "Próximamente", end: midnight(1, 1) };
+  let m = 1;
+  while (time >= midnight(m + 1, 1)) m++;
+  if (time < midnight(m, 22)) return { m, p: "Envíos", end: midnight(m, 22) };
+  if (time < midnight(m, 29)) return { m, p: "Votación", end: midnight(m, 29) };
+  return { m, p: "Resultados", end: midnight(m + 1, 1) };
 }
-function count(s: State, m: number, id: string) {
-  return Object.entries(s.ballots).filter(
-    ([k, v]) => k.startsWith(m + ":") && v.includes(id),
-  ).length;
+function eligible(s: State, m: number) {
+  return s.entries.filter(
+    (x) => !x.won && x.m <= m && difficulties(s, m).includes(x.d),
+  );
+}
+function nameOf(s: State, id: string) {
+  return id === "staff" ? "Staff" : s.members[id].name;
+}
+function remaining(s: State, author: string) {
+  return author === "staff"
+    ? Infinity
+    : Math.max(
+        0,
+        3 - s.entries.filter((x) => x.author === author && x.won).length,
+      );
+}
+function tally(s: State, m: number) {
+  const votes = new Map<string, number>();
+  for (const [k, ids] of Object.entries(s.ballots))
+    if (k.startsWith(m + ":"))
+      for (const id of ids) votes.set(id, (votes.get(id) ?? 0) + 1);
+  return votes;
+}
+function award(s: State, m: number, pool: Entry[]) {
+  const votes = tally(s, m);
+  // El sort estable conserva el orden aleatorio solo dentro de cada empate.
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  pool.sort((a, b) => (votes.get(b.id) ?? 0) - (votes.get(a.id) ?? 0));
+  const chosen: Entry[] = [];
+  for (const item of pool) {
+    if (
+      remaining(s, item.author) >
+      chosen.filter((x) => x.author === item.author).length
+    )
+      chosen.push(item);
+    if (chosen.length === 6) break;
+  }
+  check(chosen.length === 6);
+  for (const x of chosen) {
+    x.won = m;
+    x.winnerName = nameOf(s, x.author);
+  }
+  const maxed = new Set(
+    chosen.filter((x) => remaining(s, x.author) === 0).map((x) => x.author),
+  );
+  s.entries = s.entries.filter((x) => x.won || !maxed.has(x.author));
 }
 export function advance(s: State, now: Date) {
-  let { m, p, end } = clock(s, now);
-  const pool = s.entries.filter((x) => !x.won && x.m <= m);
-  if (p === "Prevotación" && pool.length < 12) {
-    p = pool.length < 6 ? "Faltan propuestas" : "Pase directo";
-  }
-  if (p === "Prevotación" && new Set(pool.map((x) => x.d)).size < 3)
-    p = "Falta una dificultad";
-  if (
-    ["Finalistas", "Discord", "Resultados"].includes(p) &&
-    !s.finals[m] &&
-    pool.length >= 6
-  ) {
-    for (let i = pool.length - 1; i > 0; i--) {
-      let j = randomInt(i + 1);
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  const phase = clock(s, now);
+  if (s.closed) return phase;
+  // Resolver también meses vencidos si no hubo visitas al cambiar de ronda.
+  for (let m = 1; m <= 6 && +now >= midnight(m, 22); m++) {
+    if (s.entries.some((x) => x.won === m)) {
+      if (m === phase.m && phase.p === "Votación")
+        return { m, p: "Resultados", end: midnight(m + 1, 1) };
+      continue;
     }
-    s.finals[m] = pool
-      .sort((a, b) => count(s, m, b.id) - count(s, m, a.id))
-      .slice(0, 12)
-      .map((x) => ({ ...x }));
+    const pool = eligible(s, m);
+    const authors = new Set(pool.map((x) => x.author));
+    let capacity = 0;
+    for (const uid of authors)
+      capacity += Math.min(
+        remaining(s, uid),
+        pool.filter((x) => x.author === uid).length,
+      );
+    if (capacity < 6) return { m, p: "Cierre pendiente", end: 0 };
+    if (
+      pool.length > 6 &&
+      difficulties(s, m).some((d) => !pool.some((x) => x.d === d))
+    )
+      return { m, p: "Falta una dificultad", end: 0 };
+    if (pool.length === 6 || +now >= midnight(m, 29)) {
+      award(s, m, pool);
+      if (m === phase.m && phase.p === "Votación")
+        return { m, p: "Resultados", end: midnight(m + 1, 1) };
+    }
   }
-  return { m, p, end };
+  return phase;
 }
 export function apply(s: State, u: string, a: any, now: Date) {
   const member = s.members[u];
   check(member && !member.blocked, "Acceso restringido");
-  let { m, p } = advance(s, now),
-    key = m + ":" + u;
-  const x = s.entries.find((x) => x.id === a.id),
-    admin = member.admin,
-    active = s.entries.filter((r) => !r.won && r.m <= m),
-    mine = s.entries.filter((r) => r.author === u);
+  const { m, p } = advance(s, now),
+    key = m + ":" + u,
+    admin = member.admin;
   if (a.op === "read") return;
+  if (a.op === "reveal") {
+    check(
+      Number.isInteger(a.month) && s.entries.some((x) => x.won === a.month),
+    );
+    const seen = ((s.reveals ??= {})[u] ??= []);
+    if (!seen.includes(a.month)) seen.push(a.month);
+    return;
+  }
+  check(p !== "Archivo");
   if (a.op === "vote") {
     check(
-      p === "Prevotación" && !s.ballots[key],
-      "La votación no está disponible o ya confirmaste.",
+      p === "Votación" && !s.ballots[key],
+      "La ronda está cerrada o ya confirmaste.",
     );
     check(
       Array.isArray(a.ids) &&
         a.ids.length >= 3 &&
         a.ids.length <= 6 &&
         new Set(a.ids).size === a.ids.length,
+      "Elige entre 3 y 6 requisitos distintos.",
     );
-    const set = active.filter((r) => a.ids.includes(r.id));
+    const set = eligible(s, m).filter((r) => a.ids.includes(r.id));
     check(
-      set.length === a.ids.length && new Set(set.map((r) => r.d)).size === 3,
-      "Elige al menos un requisito de cada dificultad.",
+      set.length === a.ids.length &&
+        difficulties(s, m).every((d) => set.some((r) => r.d === d)),
+      "Incluye al menos un reto de cada dificultad habilitada.",
     );
     s.ballots[key] = a.ids;
     return;
   }
   if (a.op === "save" || a.op === "remove") {
-    check(
-      p === "Envíos" ||
-        (admin &&
-          ["Faltan propuestas", "Falta una dificultad"].includes(p) &&
-          !a.id &&
-          a.op === "save"),
-    );
-    if (a.id) check(x && !x.won && (admin || x.author === u));
+    const repair =
+      admin && p === "Falta una dificultad" && !a.id && a.op === "save";
+    check(p === "Envíos" || repair);
+    const x = eligible(s, m).find((x) => x.id === a.id);
+    if (a.id) check(x && (admin || x.author === u));
     if (a.op === "remove") {
       check(x);
       s.entries = s.entries.filter((r) => r !== x);
@@ -151,136 +203,142 @@ export function apply(s: State, u: string, a: any, now: Date) {
       typeof a.t === "string" &&
         a.t.trim() &&
         a.t.length <= 250 &&
-        [0, 1, 2].includes(a.d),
+        difficulties(s, m).includes(a.d),
     );
-    let item = { t: a.t.trim(), d: a.d };
-    if (x) Object.assign(x, item);
-    else if (admin && a.staff) {
-      s.entries.push({ ...item, id: randomUUID(), m, author: "staff" });
-    } else {
+    if (repair)
       check(
-        mine.length < 6 &&
-          mine.filter((r) => r.m === m).length < 3 &&
-          mine.filter((r) => r.won).length < 3,
+        !eligible(s, m).some((x) => x.d === a.d),
+        "Elige una dificultad que falte.",
+      );
+    const item = { t: a.t.trim(), d: a.d };
+    if (x) Object.assign(x, item);
+    else {
+      const staff = admin && (a.staff || repair);
+      const mine = s.entries.filter((r) => r.author === u);
+      check(
+        staff ||
+          (mine.length < 6 &&
+            mine.filter((r) => r.m === m).length < 3 &&
+            remaining(s, u) > 0),
         "Has alcanzado tu límite de participación.",
       );
-      s.entries.push({ ...item, id: randomUUID(), m, author: u });
+      s.entries.push({
+        ...item,
+        id: randomUUID(),
+        m,
+        author: staff ? "staff" : u,
+      });
     }
     return;
   }
   check(admin);
-  switch (a.op) {
-    case "block":
-      check(s.members[a.uid] && a.uid !== u && Object.hasOwn(s.members, a.uid));
-      s.members[a.uid].blocked = !s.members[a.uid].blocked;
-      break;
-    case "settings":
-      check(
-        Array.isArray(a.dates) &&
-          a.dates.length === 4 &&
-          a.dates.every(
-            (v: number, i: number) =>
-              Number.isInteger(v) && v > (a.dates[i - 1] || 1) && v <= 29,
-          ),
-      );
-      for (let i = 0; i < 3; i++)
-        check(
-          now.getUTCDate() < s.dates[i] === now.getUTCDate() < a.dates[i],
-          "No puedes cambiar una fase ya iniciada.",
-        );
-      s.dates = a.dates;
-      break;
-    case "winners": {
-      check(
-        ["Discord", "Resultados"].includes(p) &&
-          !s.entries.some((r) => r.won === m),
-      );
-      check(
-        Array.isArray(a.ids) &&
-          a.ids.length === 6 &&
-          new Set(a.ids).size === 6 &&
-          a.ids.every((id: string) => s.finals[m]?.some((x) => x.id === id)),
-      );
-      const chosen = active.filter((r) => a.ids.includes(r.id));
-      check(chosen.length === 6);
-      for (const r of chosen) r.won = m;
-      for (const r of chosen) {
-        const n = s.entries.filter(
-          (z) => z.author === r.author && z.won,
-        ).length;
-        check(
-          n <= 3,
-          "Un autor supera las tres victorias. Revisa la selección.",
-        );
-        if (n === 3)
-          s.entries = s.entries.filter((z) => z.author !== r.author || z.won);
-      }
-      break;
-    }
-    case "close": {
-      check(!s.closed);
-      const won = s.entries.filter((x) => x.won).length;
-      check(
-        Array.isArray(a.extra) &&
-          a.extra.length === 36 - won &&
-          a.extra.every(
-            (t: any) => typeof t === "string" && t.trim() && t.length <= 250,
-          ),
-        "Completa los 36 requisitos antes de cerrar.",
-      );
-      a.extra.forEach((t: string, i: number) =>
-        s.entries.push({
-          id: randomUUID(),
-          m,
-          supplement: true,
-          author: "staff",
-          t: t.trim(),
-          d: 0,
-          won: Math.floor((won + i) / 6) + 1,
-        }),
-      );
-      s.closed = true;
-      break;
-    }
-    default:
-      check(false);
+  if (a.op === "settings") {
+    check(
+      Number.isInteger(a.month) &&
+        a.month >= 1 &&
+        a.month <= 6 &&
+        +now < midnight(a.month, 22),
+      "Solo se pueden ajustar rondas antes de votar.",
+    );
+    check(
+      Array.isArray(a.levels) &&
+        a.levels.length > 0 &&
+        a.levels.length <= 3 &&
+        a.levels.every((d: number) => [0, 1, 2].includes(d)) &&
+        new Set(a.levels).size === a.levels.length,
+      "Elige al menos una dificultad.",
+    );
+    (s.rounds ??= {})[a.month] = [...a.levels].sort();
+    return;
   }
+  if (a.op === "block") {
+    check(Object.hasOwn(s.members, a.uid) && a.uid !== u);
+    s.members[a.uid].blocked = !s.members[a.uid].blocked;
+    return;
+  }
+  if (a.op === "close") {
+    const won = s.entries.filter((x) => x.won).length;
+    check(
+      Array.isArray(a.extra) &&
+        a.extra.length === 36 - won &&
+        a.extra.every(
+          (t: any) => typeof t === "string" && t.trim() && t.length <= 250,
+        ),
+      "Completa los 36 requisitos antes de cerrar.",
+    );
+    a.extra.forEach((t: string, i: number) =>
+      s.entries.push({
+        id: randomUUID(),
+        m,
+        supplement: true,
+        author: "staff",
+        winnerName: "Staff",
+        t: t.trim(),
+        d: 0,
+        won: Math.floor((won + i) / 6) + 1,
+      }),
+    );
+    s.closed = true;
+    return;
+  }
+  check(false);
 }
 export function view(s: State, u: string, now: Date) {
+  const member = s.members[u];
+  check(member && !member.blocked, "Acceso restringido");
   const phase = advance(s, now),
     { p, m } = phase,
-    admin = s.members[u].admin;
-  const final = s.finals[m] || [],
-    show = ["Finalistas", "Discord", "Resultados"].includes(p);
+    admin = member.admin;
+  const seen = s.reveals?.[u] ?? [],
+    winners = s.entries.filter((x) => x.won);
+  const months = [...new Set(winners.map((x) => x.won!))].sort();
+  const levels = difficulties(s, m);
+  const hidePool =
+    (p === "Resultados" && !seen.includes(m)) ||
+    (p === "Archivo" && months.some((n) => !seen.includes(n)));
+  const available = new Set(eligible(s, m));
+  const results = tally(s, m);
   return {
     ...phase,
     now: +now,
     admin,
-    dates: s.dates,
-    votes: s.ballots[m + ":" + u] || [],
+    name: member.name,
+    levels,
+    pending: months.filter((n) => !seen.includes(n)),
+    winnerTotal: winners.length,
+    rounds: admin
+      ? Array.from({ length: 6 }, (_, i) => ({
+          month: i + 1,
+          levels: difficulties(s, i + 1),
+          editable: +now < midnight(i + 1, 22),
+        }))
+      : [],
+    votes: hidePool ? [] : s.ballots[m + ":" + u] || [],
     members: admin ? s.members : undefined,
     entries: s.entries
-      .filter((r) => r.m <= m)
-      .map(({ author, ...r }) => ({
+      .filter((r) =>
+        r.won
+          ? seen.includes(r.won)
+          : !hidePool && (p === "Archivo" || available.has(r)),
+      )
+      .map((r) => ({
         id: r.id,
         t: r.t,
         d: r.d,
         m: r.m,
         won: r.won,
         supplement: r.supplement,
-        mine: author === u,
-        author:
-          admin || r.won
-            ? author === "staff"
-              ? "Staff"
-              : s.members[author].name
+        mine: r.author === u,
+        author: r.won
+          ? (r.winnerName ?? nameOf(s, r.author))
+          : admin
+            ? nameOf(s, r.author)
             : undefined,
-        uid: admin ? author : undefined,
-        final: final.some((x) => x.id === r.id),
-        past: Object.entries(s.finals).some(
-          ([n, list]) => +n < m && list.some((z) => z.id === r.id),
-        ),
-        count: show ? count(s, m, r.id) : undefined,
+        uid: admin ? r.author : undefined,
+        count:
+          p === "Resultados" && seen.includes(m) && (!r.won || r.won === m)
+            ? (results.get(r.id) ?? 0)
+            : undefined,
       })),
   };
 }

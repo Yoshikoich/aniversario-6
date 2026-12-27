@@ -1,115 +1,70 @@
-# Añilist · 6.º Añiversario
+# Plan del 6.º Añiversario de Añilist
 
-**Objetivo.** Construir con los miembros de Añilist un challenge de 36 requisitos de anime entre enero y junio de 2027. Cada mes la web recoge propuestas y preselecciona hasta 12. Discord elige 6. Las ideas que pierden siguen disponibles en la siguiente ronda.
+## Objetivo y alcance
 
-**Estado.** Hay una aplicación Astro funcional en local con pruebas y datos ficticios. El código se gestiona en [Yoshikoich/aniversario-6](https://github.com/Yoshikoich/aniversario-6). La web está desplegada en [Netlify](https://aniversario-6-anilist.netlify.app) con entrada pública y propuestas privadas. Se verificó el acceso con /aniversario y la distinción de roles. El proyecto se llama `aniversario-6` en Git y en las direcciones web. La marca conserva la ñ.
+La comunidad construye un challenge de 36 requisitos de anime durante seis meses de 2027. Seis ganan cada mes. El sitio gestiona propuestas, votación, anuncios y recuerdos. Cada persona completará los retos fuera de esta aplicación. No habrá seguimiento de obras ni paneles de estadísticas.
 
-## 1. Cómo retomar el proyecto
+La fuente de reglas es este documento. [README](README.md) explica cómo ejecutar el proyecto. [BOT](BOT.md) delimita el trabajo del compañero. [Pendientes](DECISIONES-PENDIENTES.md) separa decisiones abiertas de trabajo técnico.
 
-- [Guía de ejecución](README.md) · [Guía del bot y acceso pendiente en Netlify](BOT.md) · [Esquema de Supabase](schema.sql) · [Variables sin valores](.env.example).
-- Desarrollo en Windows con PowerShell y Node 24 o superior. Desde la raíz del proyecto, ejecutar `npm.cmd ci` al instalar una copia nueva y `npm.cmd run dev` para iniciar. Abrir la URL que imprime Astro.
-- Sin SUPABASE_URL, el servidor de desarrollo simula enero y entra como administrador. La barra superior permite avanzar de fase. «Reiniciar prueba» reemplaza los datos locales ficticios. La hora simulada queda fija. El modo de desarrollo debe permanecer en localhost.
-- La aplicación guarda las pruebas en `event.local.json`. Recargar conserva los datos confirmados y reordena la lista. Los cambios de selección sin confirmar pueden perderse.
-- Ejecutar `npm.cmd test` y `npm.cmd run build` antes de publicar. El servidor de desarrollo no necesita el adaptador de Netlify. La compilación de producción sí lo usa.
+## Calendario definitivo en Argentina
 
-## 2. Reglas acordadas
+Zona America/Argentina/Buenos_Aires. Para enero–junio de 2027 el código convierte la medianoche local en las 03:00 UTC. Los límites son inclusivos al inicio y exclusivos al final.
 
-| Días de cada mes | Actividad |
-|---|---|
-| 1 a 17 | Publicar y consultar requisitos. Se permite editar o retirar propuestas propias, también de meses anteriores. |
-| 18 a 24 | Prevotar. Los envíos normales y la edición se bloquean. |
-| 25 | Congelar finalistas y publicar en Discord con el bot. |
-| 26 a 28 | Elegir los seis ganadores en Discord. |
-| 29 a fin de mes | Anunciar los resultados y preparar el siguiente mes. En febrero se resuelve el día 28. |
-
-El servidor usa UTC provisionalmente. El panel cambia los días de inicio de las fases para todas las rondas. No permite mover una transición ya cruzada al futuro. Los finalistas se calculan al recibir la primera petición válida de la fase correspondiente. El bot debe consultar la API aunque nadie visite la web.
-
-### Propuestas
-
-- Solo anime. Texto de hasta 250 caracteres en la implementación actual y dificultad aproximada elegida por el autor entre Fácil, Medio y Difícil. Se retiraron las categorías del formulario, lista, API y administración.
-- Publicación inmediata. Las coincidencias de palabras sugieren posibles duplicados mientras se escribe. Administración decide si retira uno. Retirar o eliminar libera el cupo total y el del mes original.
-- Máximo tres propuestas por persona al mes y seis durante el evento. La autoría permanece oculta a los demás participantes hasta ganar. Administración puede consultarla.
-- Hasta tres victorias por persona, incluso en un mes. Al alcanzar tres se eliminan sus propuestas restantes del banco activo. Los finalistas perdedores pueden volver a competir sin descanso.
-
-### Prevotación y resultados
-
-- Cada cuenta puede votar propuestas propias. Selecciona entre tres y seis propuestas distintas, al menos una de cada dificultad. Los otros tres votos son opcionales. Seis corazones indican el progreso.
-- La ventana de confirmación enumera la selección. Confirmar cierra la papeleta del mes, incluso si quedaron votos libres. El servidor valida la distribución y rechaza un segundo envío.
-- Los recuentos se ocultan hasta el cierre. Cada mes se usa una papeleta independiente. Se conserva el historial interno. No hay paneles de estadísticas.
-- Clasifican los 12 con más votos sin cuotas por dificultad. El servidor mezcla antes de ordenar por votos y guarda el resultado para resolver empates sin repetir el sorteo.
-- De 6 a 11 propuestas pasan todas. Con menos de 6 o si falta una dificultad necesaria, el staff puede añadir requisitos. Si no hay participación suficiente, administración puede cerrar manualmente y aportar por escrito los que falten hasta 36.
-- El staff registra los seis ganadores desde la web durante Discord o Resultados. No puede superar el límite por autor. La decisión sobre desempates definitivos o sustituciones pertenece al equipo de Discord.
-- Al terminar se muestra un agradecimiento, la lista de ganadores y un archivo de propuestas en lectura. No se gestiona el seguimiento individual del challenge ni un tablero de progreso.
-
-### Decisiones 57 y 58
-
-- El staff puede completar las dificultades faltantes y continuar el evento. Esta intervención no cancela las rondas siguientes.
-- Acordado, pendiente de implementación. Administración podrá elegir por ronda cualquier combinación no vacía de Fácil, Medio y Difícil. El modo normal incluye las tres. En rondas especiales se adaptará la validación del voto. Falta fijar el mínimo de votos y el tratamiento del banco de otros niveles.
-
-## 3. Diseño y evolución
-
-Se probaron tarjetas, lista y varias paletas. La versión elegida usa una lista compacta, fondo carbón, carmesí, dorado, crema y la cabecera fija Marfil y matcha durante los seis meses. Se retiraron el selector de paleta, la rotación mensual y las miniaturas por propuesta. Las ilustraciones aportadas son Kitasan Black a la izquierda y Satono Diamond a la derecha. Sustituyen la variante con fotografía.
-
-La lista abre directamente al entrar. Hay búsqueda, dificultad, propuestas propias, votos propios, mes actual, finalistas anteriores y ganadoras. El control de administración está arriba. A partir de 1200 px los personajes acompañan el desplazamiento mediante CSS sticky. En pantallas pequeñas se ocultan. En móvil la barra de voto permanece abajo. Las animaciones ambientales respetan la preferencia de movimiento reducido.
-
-## 4. Implementación y reparto
-
-| Pieza | Archivo | Funcionamiento |
+| Fase | Inicio local | Fin |
 |---|---|---|
-| Sitio | [index.astro](src/pages/index.astro) | Astro SSR carga React en el navegador. Los datos se solicitan a la API. |
-| Interfaz | [App.tsx](src/App.tsx) y [style.css](src/style.css) | React, TypeScript, Tailwind y CSS. Filtros, formularios, confirmaciones, gestión y diseño adaptable. |
-| Reglas | [event.ts](src/event.ts) | Calcula fases, valida operaciones, elige finalistas y limita los datos visibles según el rol. |
-| API | [POST /api/event](src/pages/api/event.ts) | Identifica sesiones y bot, valida origen, procesa operaciones y guarda cambios. |
-| Pruebas | [test.mjs](test.mjs) y [seed.ts](src/seed.ts) | Pruebas automatizadas de reglas y datos de ejemplo para desarrollo. |
-| Persistencia | [schema.sql](schema.sql) | PostgreSQL en Supabase. Una fila JSON contiene estado, miembros, sesiones, propuestas, papeletas y finales. Se actualiza por versión con reintentos ante escrituras simultáneas. |
-| Despliegue | [astro.config.mjs](astro.config.mjs) y [netlify.toml](netlify.toml) | Adaptador de Netlify para producción, Node 24, salida dist. |
+| Envíos | Día 1 a las 00:00 | Antes del 22 a las 00:00 |
+| Votación definitiva | Día 22 a las 00:00 | Antes del 29 a las 00:00 |
+| Resultados | Al cerrar la votación | Hasta la siguiente ronda |
+| Archivo | 1 de julio a las 00:00 o cierre manual | Lectura y revelaciones |
 
-**Web.** Mantener la API y las reglas, los permisos del panel, las fases, el almacenamiento y el despliegue. La clave de servicio queda en el servidor. El esquema activa RLS y restringe a los clientes directos.
+El 1 de marzo a las 00:00 se resuelve febrero antes de aceptar propuestas de marzo. El primer acceso autenticado válido tras un límite materializa los resultados pendientes, incluso si se omitieron meses. No se ha instalado una tarea programada que escriba en la base justo a medianoche. El horario de cierre se aplica igualmente en el servidor.
 
-**Responsable del bot.** Usar el bot existente. Verificar pertenencia al servidor, obtener ID y roles desde Discord, solicitar un enlace y responder en privado. La web usa el ID estable, no una contraseña. El enlace caduca en cinco minutos y solo se canjea una vez. La sesión dura siete días. Al cambiar de dispositivo se pide otro enlace. Programar publicación de finalistas con reintentos y protección frente a duplicados. Consultar [BOT.md](BOT.md) para formatos exactos.
+## Etapa 1 · Rondas y voto definitivo
 
-**Staff.** Gestionar duplicados y bloqueos, ajustar calendario, resolver incidencias y registrar resultados antes de cambiar de mes. El panel de cierre exige completar los 36 y confirmar. El bot y la votación definitiva de Discord todavía necesitan una prueba conjunta.
+Implementada en la rama de trabajo. La versión anterior de producción aún tenía clasificación de 12 y registro manual desde Discord. Esos mecanismos quedan retirados del diseño, junto con los filtros de finalistas, las categorías y el desempate adicional de 48 horas.
 
-## 5. GitHub privado · Yoshikoich
+### Propuestas y dificultades
 
-El repositorio privado usa la rama principal main. En la instalación original de Windows, Git Credential Manager selecciona Yoshikoich mediante la configuración local del proyecto. La integración de GitHub en Codex se autentica por separado.
+- Solo anime, con texto de hasta 250 caracteres y dificultad aproximada. Sin nombre creativo ni categoría. Publicación inmediata, sugerencia de coincidencias por texto y eliminación manual de duplicados. Autor anónimo para otros participantes hasta que se revele su victoria. El staff puede moderar.
+- Máximo tres envíos por mes y seis en total por miembro. La retirada o eliminación libera el cupo del mes original y el total. Editar o retirar durante envíos, incluidos requisitos de rondas anteriores. Los votos anteriores no bloquean una nueva edición.
+- Cada mes admite cualquier combinación no vacía de Fácil, Medio y Difícil. Por defecto se habilitan las tres. En esta etapa administración puede ajustar un mes hasta el inicio del día 22. Las dificultades desactivadas se ocultan, conservan sus cupos y reaparecen cuando corresponda. Solo pueden enviarse y votarse las habilitadas.
+- Si falta una dificultad necesaria para votar, el staff puede añadirla sin cancelar las siguientes rondas. Al haber una sola propuesta en ese nivel, todos los votos válidos la incluyen. Los requisitos institucionales del staff se distinguen de la participación personal de administradores.
 
-Para trabajar en otro equipo con acceso al repositorio, clonar desde PowerShell y seguir el apartado 1.
+### Votos y clasificación
 
-```powershell
-git clone https://Yoshikoich@github.com/Yoshikoich/aniversario-6.git
-Set-Location aniversario-6
-git remote -v
-git status
-```
+1. Revisar cuántos premios pueden cubrirse respetando el límite por persona. Si no se puede llegar a seis, bloquear la continuación hasta que administración complete el total de 36 y confirme el cierre anticipado. Nunca completar con premios ficticios.
+2. Si hay exactamente seis propuestas y pueden ganar todas, se asignan automáticamente al cerrar envíos. Si hay más, se vota. Antes de votar, comprobar que hay al menos un requisito de cada dificultad habilitada.
+3. Admitir de tres a seis propuestas distintas, incluidas las propias. Un voto por propuesta y al menos uno de cada nivel activo. Con dos niveles, el tercero es libre. Con uno, los tres son de ese nivel. Mostrar seis corazones, revisar la selección y confirmar una sola vez. Tras confirmar no se permiten cambios ni votos adicionales.
+4. Una papeleta por usuario y mes. Se empieza de cero en cada ronda. El orden de la lista cambia al recargar. Los recuentos se ocultan durante la votación. No hay cuotas de ganadores por dificultad.
+5. Ordenar por votos descendentes. Se baraja antes de la ordenación estable para sortear empates, incluidos los ceros. Si nadie vota se sortean los seis. Si solo cuatro recibieron votos y son elegibles, completar las dos plazas entre los restantes.
+6. Máximo tres victorias personales en todo el evento, incluso en un mes. Se eligen las mejor clasificadas hasta el límite y se continúa con las siguientes elegibles. Tras la tercera, retirar las propuestas restantes del autor. La identidad colectiva staff queda exenta en esta implementación para permitir completar el evento.
+7. Guardar resultados y nombre del ganador al resolver. Las personas revelan por separado cada mes desde su cuenta. Antes de pulsar «Revelar ganadores», la API omite las ganadoras de esa ronda y oculta el listado de resultados de ese mes. El confeti respeta la preferencia de movimiento reducido. Se conservan los resultados al recargar.
 
-En una copia existente, actualizar con `git pull --ff-only` antes de empezar. Revisar los cambios con `git diff --cached --stat` antes de crear un commit. Mantener fuera de Git las credenciales, .env y event.local.json. Para cambios compartidos, trabajar en una rama y revisar el pull request antes de integrarlo en main.
+### Interfaz que ya existe
 
-## 6. Plan de lanzamiento y pendientes
+Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, mes y ganadoras. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. Controles de administración arriba. El saludo usa el nombre recibido. Esta entrega conserva la lista como entrada mientras se implementa Inicio.
 
-### Antes de publicar
+## Etapa 2 · Identidad, sesiones y pertenencia
 
-- [x] Configurar el repositorio de Yoshikoich y el acceso por Git Credential Manager.
-- [ ] Definir zona horaria del evento y horas de cierre, en especial febrero. Alinear el reloj del bot con la web.
-- [ ] Crear el entorno de ensayo de Supabase y aplicar schema.sql una vez. Probar las políticas y la actualización simultánea de varias papeletas.
-- [x] Conectar Netlify al repositorio privado en main y configurar SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SITE_ORIGIN. Este último debe ser el origen HTTPS real sin barra final. Mantener secretos fuera de Git y separar ensayo de producción.
-- [x] Configurar BOT_SECRET, GUILD_ID y ADMIN_ROLES en producción en Netlify. El secreto está protegido y los IDs tienen el formato previsto.
-- [ ] Validar la publicación de finalistas con el bot real. Entregar BOT.md al responsable del bot, acordar el canal y probar un ciclo completo con usuarios, administrador y cuenta bloqueada. Acordar cómo se vota en Discord y cómo tratar empates o ganadores que superen el límite.
-- [ ] Comprobar derechos de uso de los recursos gráficos para el alcance previsto. Revisar acceso a archivos estáticos, conservación de datos personales y copias de seguridad.
+Acordada y pendiente, salvo el acceso existente. Mantener /aniversario, enlace personal de un uso por cinco minutos, sesión por ID de Discord y permisos por ADMIN_ROLES. Renovar siete días en cada visita. Permitir cerrar sesión actual o todas. Al mostrar la sesión cerrada indicar el comando /aniversario.
 
-### Casos que necesitan revisión técnica
+- Nombre actual por apodo del servidor y, en su ausencia, nombre global. Avatar de Añilist o global. Actualizar cambios mediante eventos del bot. Guardar una copia estable del avatar y el nombre efectivo al ganar. Una dirección externa cambiante no basta como recuerdo.
+- La inactividad en la web no afecta a los miembros del servidor. Una salida o expulsión revoca sesiones, inhabilita temporalmente propuestas y deja de contar sus votos en la ronda abierta. Al regresar, recuperar por ID las propuestas y las papeletas mientras sigan abiertas. No alterar resultados cerrados.
+- Un baneo exige reactivación administrativa incluso tras el desbaneo. Un regreso automático no debe levantar un bloqueo. Definir tratamiento de eventos repetidos, fuera de orden y perdidos. Ver [contrato del bot](BOT.md).
+- Perfil propio con avatar, nombre, propuestas y estado, ganadoras, votos del mes, cupos, historial y cierre de sesión. Perfil para otros miembros identificados limitado a nombre, avatar y victorias ya reveladas por el visitante.
 
-- [ ] Los permisos se actualizan al emitir enlaces. Una salida de Discord o pérdida de rol no revoca la sesión de inmediato. Definir sincronización y cierre de sesión.
-- [ ] Si falta una dificultad al llegar el día 25, el cálculo actual puede clasificar sin una prevotación válida. Revisar la ronda antes del cierre y añadir una salvaguarda.
-- [ ] Todos los requisitos administrativos usan el mismo autor interno staff. Resolver la excepción al máximo de tres si varios deben ganar. El cierre anticipado usa un flujo separado.
-- [ ] La carga de resultados se limita al mes vigente. Probar el último día de febrero y el paso de junio a julio. Añadir una vía de corrección si el staff se retrasa. El archivo automático no inventa requisitos faltantes.
-- [ ] El archivo muestra las entradas conservadas. Falta una vista detallada de resultados por ronda. Verificar que el cierre impida cambios administrativos desde la API además del bloqueo visual.
-- [ ] Medir el tamaño de la fila JSON y los conflictos bajo carga. Si se necesita más concurrencia, separar sesiones, miembros, votos y propuestas en tablas con restricciones propias.
+## Etapa 3 · Inicio y anuncios
 
-### Verificación realizada
+Diseño aprobado en maqueta, aún pendiente de integrar. Menú superior únicamente Inicio y Propuestas. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y últimos seis ganadores con enlace «Ver camino». Ningún anuncio o ganador se carga públicamente sin sesión.
 
-Las seis pruebas automatizadas cubren anonimato y permisos, límites y devolución de cupo, papeleta definitiva y reinicio, finalistas y ganadores, participación baja y dificultad ausente. Se probaron en Chrome el envío, la votación, persistencia tras recargar, los 12 finalistas y la adaptación a móvil y escritorio. También se comprobó la compilación para Netlify. Estas pruebas locales no verifican una sesión real de Discord ni un despliegue con Supabase.
+- Administración crea, edita, elimina y programa con fecha y hora argentina. Caducidad opcional. Al vencer desaparece de Inicio y permanece en el archivo administrativo.
+- Editor visual con formato, enlaces e imágenes opcionales. Adjuntar por URL, archivo, pegado o arrastre. Previsualizar y quitar antes de publicar. Las cargas propias irán a Supabase Storage privado. Validar tipo y tamaño, restringir URL y sanear el contenido antes de mostrarlo.
+- Hasta tres destacados con rotación automática, indicadores, transición suave, pausa al interactuar y deslizamiento táctil. Dos noticias normales recientes y «Ver todos». Mostrar «Nuevo» hasta abrir el anuncio, sincronizado entre dispositivos. Cualquier edición restablece el indicador para cada lector.
 
-**Criterio de apertura.** Hacer un ensayo privado de principio a fin con roles reales, doce o más propuestas de las tres dificultades, seis ganadores, publicación única en Discord y cambio de mes. Comprobar que cada participante ve únicamente los datos autorizados y que el equipo puede recuperar el estado de una copia de seguridad.
+## Etapa 4 · Camino, perfiles y revelación
 
+Seis grupos de seis farolillos. Desde Inicio se accede al camino. Mostrar el avatar y nombre que tenía el ganador en esa victoria, el requisito y acceso al perfil actual. Permanecen ocultos por mes y visitante en Inicio, camino, perfiles, búsquedas y respuestas de la API. Completar la revelación básica de la etapa 1 con encendido progresivo y animación especial si el visitante ganó. Avisos en Discord a cargo del staff. Las plantillas para copiar quedaron aplazadas.
 
+## Etapa 5 · Validación y publicación
+
+Probar en un entorno aislado con usuarios reales de ensayo, sesiones simultáneas y datos recuperables. Verificar visualmente escritorio y móvil, el cambio de febrero a marzo, el límite de tres, bajas y regresos, permisos y archivo. Revisar uso de imágenes y tratamiento de datos antes de abrir el evento. Revisar la rama, integrar en main, comprobar el despliegue y verificar que la entrada sea pública y los datos de miembros permanezcan privados. No anunciar resultados reales durante las pruebas.

@@ -1,24 +1,43 @@
-# Añilist · Añiversario 6
+# Añilist · 6.º Añiversario
 
-[Plan completo, decisiones, GitHub y pendientes](PLAN.md)
+De enero a junio de 2027, la comunidad elige seis requisitos de anime al mes. La votación definitiva se realiza en la web. El bot de Discord identifica a los participantes.
 
-Con Node 24 o superior, instala con `npm ci` y ejecuta `npm run dev`. Sin SUPABASE_URL, el servidor de desarrollo abre una sesión local de administración con propuestas ficticias en event.local.json. Usa el selector superior para avanzar por enero y Reiniciar prueba para empezar de nuevo. Mantén el servidor de desarrollo en localhost.
+**Rama de trabajo** `etapas/votacion-web`. Esta versión necesita revisión antes de incorporarse a `main`. Publicar en main activa Netlify. Comparar la rama con la versión publicada antes de probar en producción.
 
-## Comprobaciones
+- [Plan, decisiones y etapas](PLAN.md)
+- [Contrato para el responsable del bot y Claude](BOT.md)
+- [Pendientes y criterios de aceptación](DECISIONES-PENDIENTES.md)
+- [Aplicación publicada](https://aniversario-6-anilist.netlify.app) · [Repositorio privado](https://github.com/Yoshikoich/aniversario-6)
 
-- `npm test` ejecuta las pruebas de reglas.
-- `npm run build` compila la aplicación SSR para Netlify.
+## Probar sin tocar datos reales
 
-## Preparación del entorno privado
+Usar Node 24 o superior. En Windows, desde la raíz de una copia nueva de esta rama, ejecutar en PowerShell
 
-1. En un proyecto Supabase vacío ejecuta schema.sql. El estado se guarda en una fila JSON con actualización condicionada por versión para evitar sobrescrituras simultáneas. Es una primera implementación para una comunidad pequeña.
-2. Configura las variables de .env.example en el servidor. SITE_ORIGIN debe ser la URL HTTPS final sin barra al final. ADMIN_ROLES admite IDs separados por coma sin espacios. BOT_SECRET debe ser un secreto aleatorio compartido exclusivamente con el servidor del bot. No subir .env ni las claves al repositorio.
-3. Conecta el repositorio privado en Netlify. El archivo netlify.toml define el build. Consulta BOT.txt para la integración. El acceso sin configurar falla cerrado en producción.
-4. Prueba enlaces, reuso, bloqueo, permisos, votación concurrente y publicación en un servidor de ensayo antes de abrir el evento.
+~~~powershell
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 4331
+~~~
 
-## Decisiones provisionales
+Abrir [la vista local](http://127.0.0.1:4331/). Para la simulación dejar SUPABASE_URL sin configurar. Sin esa variable, solo en modo desarrollo se accede como administrador ficticio. No exponer ese servidor a la red. El reloj de prueba simula enero con días 1, 22 y 29. Reiniciar prueba reemplaza únicamente `rounds.local.json`, que Git ignora. El antiguo `event.local.json` queda intacto.
 
-Horario UTC, votación definitiva en Discord y registro manual de ganadores en el mes correspondiente. La sesión actualiza roles al emitir un nuevo enlace, sin sincronización continua. El panel permite ajustar los días de inicio para todas las rondas sin reabrir fases pasadas. En febrero la publicación debe coordinarse el día 28. La selección ganadora debe respetar tres victorias por autor. Los seis ganadores y el desempate en Discord los resuelve el staff. La interfaz de desarrollo simula enero y no avanza por sí sola. No hay estadísticas.
+1. Abrir Administración → Dificultades por mes. Activar Fácil y Difícil en enero. Comprobar que Medio queda oculto y desaparece del formulario.
+2. Avanzar a Votación. Seleccionar tres entradas distintas con ambos niveles. Confirmar y recargar. La papeleta debe continuar cerrada.
+3. Avanzar a Resultados. Antes de revelar no deben aparecer nombres ni ganadores. Revelar, comprobar seis y recargar. El filtro Ganadoras permite volver a consultarlos.
+4. Usar Reiniciar prueba para empezar otra vez. La prueba local no autentica contra Discord.
 
-No se han provisionado servicios externos. El modo local y el modo publicado no comparten datos.
+## Verificación
 
+~~~powershell
+npm.cmd test
+npm.cmd run build
+~~~
+
+El conjunto de [pruebas](test.mjs) cubre calendario, permisos, cupos, rondas especiales, ranking, sorteo, cierre y revelación. No sustituye un ensayo conjunto de Discord, Supabase y Netlify.
+
+## Infraestructura
+
+- [Astro y React](src/pages/index.astro) · [Interfaz](src/App.tsx) · [Estilos](src/style.css) · [Reglas](src/event.ts) · [API](src/pages/api/event.ts).
+- Producción utiliza Netlify con [adaptador SSR](astro.config.mjs), [Node 24](netlify.toml) y Supabase. La tabla de producción ya existe. Aplicar [schema.sql](schema.sql) solo al preparar una base nueva. Esta etapa añade campos dentro del estado JSON y no requiere borrar ni reemplazar la fila real.
+- Configurar las seis variables de [.env.example](.env.example) en el servidor. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY permiten leer y escribir desde el servidor. BOT_SECRET autentica al bot. GUILD_ID identifica el servidor. ADMIN_ROLES son IDs separados por comas. SITE_ORIGIN es el origen HTTPS exacto sin barra final. No copiar valores privados al repositorio ni al navegador.
+- La entrada de producción es pública. Las propuestas requieren sesión. Las vistas previas están restringidas al equipo. Una vista previa puede compartir datos si reutiliza las variables de producción. Aislar las credenciales antes de realizar ensayos con escritura.
+- El estado se guarda en una fila con revisión numérica. Cada escritura condiciona la actualización a la revisión leída y vuelve a calcular si hay conflicto. Preparar copia y verificar restauración antes de migraciones futuras.

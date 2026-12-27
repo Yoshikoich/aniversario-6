@@ -1,58 +1,39 @@
-# Añilist · Guía para el responsable del bot y Claude
+# Añilist · Guía de integración para el responsable del bot y Claude
 
-**Estado actual** — El sitio de producción es [aniversario-6-anilist.netlify.app](https://aniversario-6-anilist.netlify.app). La rama `main` de `Yoshikoich/aniversario-6` alimenta Netlify. La aplicación usa Supabase desde el servidor. El código de la API está en [src/pages/api/event.ts](src/pages/api/event.ts) y las reglas en [PLAN.md](PLAN.md).
+## Qué mantener hoy
 
-## Acceso en producción
+El comando /aniversario ya entregó enlaces en Discord y el equipo comprobó el acceso con y sin rol administrativo. Mantener ese flujo. La nueva votación se resuelve por completo en la web. Eliminar de los planes del bot cualquier consulta de finalistas, Top 12, segunda votación o anuncio automático. El staff decidirá qué compartir manualmente.
 
-La entrada es pública y las vistas previas siguen restringidas. Para iniciar sesión, escribir /aniversario en Discord y pulsar «Participar». Los datos requieren sesión. El equipo probó el acceso con y sin rol de administración.
+1. Validar que la interacción provenga del servidor permitido y que el solicitante sea miembro. Tomar su ID, nombre y roles de Discord. Usar cadenas para los IDs, sin convertirlos a números de JavaScript.
+2. Desde el servidor del bot, enviar esta solicitud con los valores reales en lugar de los ejemplos.
 
-| Respuesta | Qué significa | Acción |
-|---|---|---|
-| HTTP 401 con HTML y «Login Redirect» o redirección al acceso de Netlify | La petición se detuvo antes de llegar a la aplicación | Avisar al propietario y esperar. No reenviar el secreto a una redirección. |
-| HTTP 401 con JSON al abrir la web sin sesión de Añilist | La aplicación pide un enlace válido de Discord | Es el resultado esperado para una visita sin sesión cuando Netlify permite llegar a la web. |
-| HTTP 400 con JSON en una operación del bot | Se rechazó la solicitud | Comprobar cabeceras, operación, servidor y configuración de ambos extremos. |
+~~~http
+POST https://aniversario-6-anilist.netlify.app/api/event
+Content-Type: application/json
+Authorization: Bearer <BOT_SECRET>
 
+{"op":"link","guild":"ID_SERVIDOR","uid":"ID_USUARIO","name":"Apodo","roles":["ID_ROL"]}
+~~~
 
-## Configuración que debe coordinar el equipo
+3. Una respuesta satisfactoria contiene un objeto como el siguiente.
 
-| Variable | Dónde y para qué |
-|---|---|
-| SITE_ORIGIN | Netlify. Valor exacto `https://aniversario-6-anilist.netlify.app`, sin barra final. El servidor lo usa para construir los enlaces. |
-| BOT_SECRET | Mismo secreto aleatorio en el servidor del bot y en Netlify. Independiente del token de Discord. |
-| GUILD_ID | Netlify. ID del servidor de Añilist como cadena. El bot debe validar el mismo servidor. |
-| ADMIN_ROLES | Netlify. IDs de roles de administración separados por comas, sin espacios. |
-| SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY | Exclusivas del servidor web. El bot no necesita acceso directo a Supabase. |
+~~~json
+{"link":"https://aniversario-6-anilist.netlify.app/#login=EJEMPLO"}
+~~~
 
-Guardar los secretos en los gestores de variables de cada servicio. No incluirlos en el repositorio, mensajes, capturas, registros ni conversaciones con asistentes. Desplegar de nuevo la web después de modificar variables. Acordar además el canal de finalistas, la zona horaria y quién gestiona los resultados.
+4. Usar la URL completa sin modificar en el botón Participar de una respuesta efímera. El enlace dura cinco minutos y sirve una vez. Para renovarlo repetir /aniversario. Ante fallo responder en privado y registrar solo el código de estado y la hora. Nunca imprimir credenciales, cabeceras de autorización ni enlaces de acceso.
 
-## Contrato de la API
+BOT_SECRET es la clave compartida entre bot y web. Es diferente del token de Discord. GUILD_ID identifica Añilist. ADMIN_ROLES contiene IDs separados por comas. La web compara la lista recibida al emitir el enlace y actualiza los permisos. En esta etapa la sesión dura siete días fijos. SITE_ORIGIN indica el origen de producción. Las claves de Supabase permanecen en la web. No se necesita acceso del bot a la base.
 
-Enviar ambas operaciones mediante `POST https://aniversario-6-anilist.netlify.app/api/event` con `Content-Type: application/json` y `Authorization: Bearer <BOT_SECRET>`. No seguir redirecciones. Comprobar el código de respuesta y el tipo de contenido antes de procesar JSON.
+## Etapa 2 · Borrador pendiente de coordinación
 
-### Acceso mediante el botón Participar
+**Todavía no enviar estos eventos.** Confirmar con el dueño del bot qué cambios de miembros detecta y probar la integración con datos aislados. Se propone reutilizar la misma autorización, sin otra clave. Acordar nombres y validación antes de activar ambos extremos.
 
-Obtener la identidad y los roles de la interacción de Discord. Verificar que la persona sigue perteneciendo al servidor. Los IDs se transmiten como cadenas, nunca como números de JavaScript.
+- Propuesta de operaciones member_join, member_leave, member_ban, member_unban y member_update. Incluir guild, uid, eventId único y occurredAt en UTC. Deduplicar reintentos, controlar el orden y reconciliar eventos perdidos al reconectar.
+- En alta, actualización y acceso incluir roles, apodo del servidor, nombre global, nombre de usuario y referencias al avatar del servidor y global. Preferir apodo, luego nombre global y finalmente usuario. Preferir avatar del servidor, luego global y finalmente el predeterminado. La web conservará una copia del nombre y avatar al ganar.
+- Al salir o ser expulsado se revocarán todas las sesiones y se suspenderán propuestas y votos abiertos. Al regresar con el mismo ID se recuperará la participación todavía vigente. Para iniciar sesión se pedirá un nuevo enlace. Las victorias cerradas se conservan. La inactividad web no suspende a un miembro.
+- Un baneo prevalece sobre una salida normal. El desbaneo y el regreso por sí solos no reactivan la cuenta. Requiere intervención del staff. Sincronizar también las retiradas de roles de administración.
 
-```json
-{"op":"link","guild":"ID_SERVIDOR","uid":"ID_USUARIO","name":"Nombre visible","roles":["ID_ROL"]}
-```
+## Ensayo conjunto antes de desplegar
 
-La respuesta incluye `link`. Comprobar el origen exacto y el fragmento `#login=`. Enviar el enlace devuelto, sin reconstruirlo, solo en una respuesta efímera. No registrarlo. Caduca a los cinco minutos y se canjea una vez. La sesión dura siete días. Solicitar otro enlace recupera la cuenta por ID. Los roles se actualizan al emitir un enlace. La revocación automática al abandonar el servidor sigue pendiente.
-
-### Publicación mensual
-
-```json
-{"op":"finalists"}
-```
-
-La respuesta contiene `month`, `phase` e `items`. Cada elemento incluye `id`, `text` y `difficulty`. No hay categorías. No revelar autores. Desactivar las menciones automáticas de Discord al publicar textos de usuarios.
-
-El calendario inicial usa UTC. Días 1–17 para envíos, 18–24 para prevotación, 25 para finalistas y 26–28 para votar en Discord. El panel permite modificar fechas. Consultar el día 25 y publicar solo durante la fase `Finalistas` con entre 6 y 12 elementos. Guardar el ID del mensaje por evento y mes para evitar duplicados tras reinicios. Avisar al staff ante incidencias. El staff registra los seis ganadores en la web antes del cambio de mes, incluido febrero. Acordar el mecanismo de voto de Discord y los desempates antes del lanzamiento.
-
-## Prueba conjunta
-
-- [ ] Desde una ventana privada, verificar que se ve la entrada y que no se pueden consultar propuestas sin sesión.
-- [ ] Probar un enlace efímero, comprobar el dominio nuevo y confirmar que el mismo enlace no se puede reutilizar.
-- [ ] Comprobar un miembro normal, un administrador y una cuenta bloqueada. Confirmar que un nuevo enlace conserva la identidad.
-- [ ] Ensayar finalistas en un canal de pruebas autorizado. Verificar que repetir la consulta no duplica el mensaje.
-- [ ] Verificar que el bot informa de los errores sin mostrar secretos ni enlaces personales.
+Usar un entorno separado con su propia base, origen y secretos. Probar enlace de un uso, caducidad, servidor incorrecto, cambio de roles con sesión abierta, salida y regreso, baneo seguido de salida y desbaneo, eventos repetidos y reconexión. Verificar que los resultados cerrados y las fotos históricas permanecen intactos. Mantener la privacidad de las vistas previas.
