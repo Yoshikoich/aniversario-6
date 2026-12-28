@@ -1,3 +1,4 @@
+import { sections, defaultHome, type HomeTexts } from "./home.ts";
 import {
   advanceDuels,
   duelView,
@@ -30,6 +31,7 @@ type Member = {
   lastEvent?: string;
 };
 export type State = {
+  home?: HomeTexts;
   members: Record<string, Member>;
   tickets: Record<string, { uid: string; until: number; kind: string }>;
   entries: Entry[];
@@ -196,6 +198,28 @@ export function apply(s: State, u: string, a: any, now: Date) {
     key = m + ":" + u,
     admin = member.admin;
   if (a.op === "read") return;
+  if (a.op === "editHome") {
+    check(admin, "Solo el staff puede editar los textos.");
+    const revision = s.home?.revision ?? 0;
+    check(
+      a.revision === revision,
+      "Otro administrador ya editó estos textos. Copia tus cambios y pulsa Actualizar antes de volver a editar.",
+    );
+    const updated: HomeTexts = { ...defaultHome, revision: revision + 1 };
+    for (const { key, label } of sections) {
+      const value = a[key];
+      check(
+        typeof value === "string" &&
+          value.trim().length > 0 &&
+          value.length <= 5000 &&
+          !value.includes("\0"),
+        "Revisa «" + label + "». Debe tener entre 1 y 5000 caracteres.",
+      );
+      updated[key] = value.replace(/\r\n?/g, "\n").trim();
+    }
+    s.home = updated;
+    return;
+  }
   if (a.op === "candidate" || a.op === "removeCandidate") {
     check(
       admin && +now < duelStart && !s.tournament,
@@ -431,6 +455,7 @@ export function view(s: State, u: string, now: Date) {
   const duels = duelView(s, u, now);
   return {
     ...phase,
+    home: s.home ?? defaultHome,
     duels,
     now: +now,
     admin,

@@ -577,3 +577,45 @@ test("Solo permite las descargas configuradas para el servidor correcto", async 
   );
   assert.equal(calls, 0);
 });
+
+test("Los textos de Inicio son del staff y conservan párrafos, incluso al reiniciar el ensayo", () => {
+  const root = initial(),
+    admin = "100000000000000001",
+    member = "100000000000000002";
+  root.members[admin] = { name: "Staff", admin: true, blocked: false };
+  root.members[member] = { name: "Miembro", admin: false, blocked: false };
+  const before = rehearse(root, member, { op: "read" });
+  const edit = {
+    op: "editHome",
+    revision: 0,
+    calendar: " Enero\r\nFebrero ",
+    rules: "Solo anime\n\nSin spoilers.",
+    rewards: "Por ganar\n• 2222 XP",
+  };
+  assert.throws(() => rehearse(root, member, edit));
+  assert.equal(root.home, undefined);
+  const saved = rehearse(root, admin, edit);
+  assert.equal(saved.home.calendar, "Enero\nFebrero");
+  assert.equal(saved.home.rules, edit.rules);
+  assert.equal(saved.home.rewards, edit.rewards);
+  assert.equal(saved.end, before.end);
+  assert.equal(saved.home.revision, 1);
+  assert.equal(root.rehearsal.home, undefined);
+  assert.throws(() => rehearse(root, admin, edit), /Otro administrador/);
+  const copy = JSON.parse(JSON.stringify(root));
+  rehearse(copy, admin, { op: "reset" });
+  assert.deepEqual(rehearse(copy, member, { op: "read" }).home, saved.home);
+  assert.deepEqual(view(copy, member, day(1)).home, saved.home);
+});
+test("Edición de Inicio en archivo y validación del texto completo", () => {
+  const s = initial(true),
+    now = day(7, 7);
+  const edit = { ...view(s, "1", now).home, op: "editHome" };
+  assert.throws(() => apply(s, "2", edit, now));
+  for (const field of ["calendar", "rules", "rewards"])
+    for (const bad of ["  ", false, null, "x".repeat(5001)])
+      assert.throws(() => apply(s, "1", { ...edit, [field]: bad }, now));
+  assert.equal(s.home, undefined);
+  apply(s, "1", { ...edit, rewards: "Texto nuevo" }, now);
+  assert.equal(view(s, "2", now).home.rewards, "Texto nuevo");
+});

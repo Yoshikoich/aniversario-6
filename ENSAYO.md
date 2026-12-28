@@ -2,6 +2,10 @@
 
 La dirección es https://aniversario-6-anilist.netlify.app/. Se entra con /aniversario y el botón privado de Discord. No hace falta cuenta de Netlify. La banda «Prueba compartida» identifica el ensayo. La autenticación y los roles son reales. El calendario y los premios son de prueba. No se otorgan XP en Discord.
 
+## Textos de Inicio
+
+En Administración → Textos de Inicio, el staff puede editar Calendario, Reglamento y Recompensas. Guardar publica los tres textos para todos los miembros. Se mantienen los saltos de línea. El cambio solo afecta al contenido de Inicio. Las fechas del sistema, los cupos y el cálculo de XP se configuran por separado. Los textos se guardan en payload.home y se conservan al reiniciar el ensayo y al retirar los datos ficticios.
+
 ## Recorrido recomendado
 
 1. Probar envíos desde Requisitos. Hay ejemplos y participantes ficticios para poder votar con un grupo pequeño.

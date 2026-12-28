@@ -1,3 +1,4 @@
+import { HomeEditor, HomeDetails } from "./HomeTexts";
 import AdminPanel from "./AdminPanel";
 import Characters from "./Characters";
 import Profile, { Avatar } from "./Profile";
@@ -55,11 +56,14 @@ export default function App() {
     [seconds, tick] = useState(0);
   const [chosenMonth, chooseMonth] = useState<number>();
   const [opened, setOpened] = useState<string[]>([]);
+  const homeRevision = useRef(0);
+  const [homeSaved, setHomeSaved] = useState(false);
   const [profile, setProfile] = useState("");
   const [route, setPage] = useState("inicio");
   useEffect(() => {
     const sync = () => {
       setProfile("");
+      setHomeSaved(false);
       const route = location.hash
         .slice(1)
         .replace(/^(admin-)?propuestas$/, "$1requisitos");
@@ -138,6 +142,7 @@ export default function App() {
         (x: any, y: any) => order.current.get(x.id)! - order.current.get(y.id)!,
       );
       set(a);
+      setHomeSaved(op === "editHome");
       if (op === "reset" || op === "simulate") {
         setOpened([]);
         chooseMonth(undefined);
@@ -157,8 +162,10 @@ export default function App() {
             1000,
         ),
       );
-      open("");
-      dialog.current?.close();
+      if (op !== "read" || mode !== "editHome") {
+        open("");
+        dialog.current?.close();
+      }
       if (op !== "read" && op !== "reveal") {
         search("");
         filter(-1);
@@ -264,6 +271,8 @@ export default function App() {
   const show = (v: string) => {
     error("");
     open(v);
+    setHomeSaved(false);
+    if (v === "editHome") homeRevision.current = data.home.revision;
     if (v === "settings")
       setRound(data.rounds.find((r) => r.editable)?.month ?? m);
     write(entries.find((x) => x.id === v)?.t || "");
@@ -391,23 +400,23 @@ export default function App() {
         : p === "Resultados"
           ? "Terminó la ronda de " + monthName
           : p === "Próximamente"
-            ? "¡Se acerca el Añiversario!"
+            ? "6.º Añiversario"
             : "Ronda en pausa";
   const summary = editing
-    ? "Envía hasta tres requisitos de anime este mes. Tienes hasta el 21 de " +
+    ? "Envíos hasta el 21 de " +
       monthName +
-      "."
+      ". Máximo tres requisitos por persona."
     : voting
       ? "Vota del 22 al 28 de " +
         monthName +
         ". Elige de tres a seis requisitos, al menos uno de cada dificultad habilitada."
       : archive
-        ? "El archivo reúne los retos elegidos durante el Añiversario."
+        ? "Los retos ganadores están en Resultados."
         : p === "Resultados"
-          ? "Los resultados ya están disponibles. Tú decides cuándo abrirlos."
+          ? "Ya se eligieron los seis requisitos del mes."
           : p === "Próximamente"
-            ? "Empezamos el 1 de enero de 2027. Seis meses para elegir 36 retos de anime."
-            : "El equipo está revisando los requisitos disponibles.";
+            ? "Del 1 de enero al 30 de junio de 2027."
+            : "La ronda está pendiente de revisión.";
   const choose = (id: string) => {
     error("");
     if (ids.includes(id)) pick(ids.filter((x) => x !== id));
@@ -556,13 +565,21 @@ export default function App() {
                 " min"}
           </div>
           {page === "administracion" ? (
-            <AdminPanel
-              key={data.trial ? data.now : "live"}
-              data={data}
-              show={show}
-              send={send}
-              busy={busy}
-            />
+            <>
+              {" "}
+              {homeSaved && (
+                <p role="status" className="homeSaved">
+                  Textos guardados. <a href="#inicio">Ver Inicio →</a>
+                </p>
+              )}
+              <AdminPanel
+                key={data.trial ? data.now : "live"}
+                data={data}
+                show={show}
+                send={send}
+                busy={busy}
+              />
+            </>
           ) : page === "inicio" ? (
             <div className="homepage">
               <div className="homegrid">
@@ -592,39 +609,7 @@ export default function App() {
                       Ver resultados →
                     </a>
                   )}
-                  <details>
-                    <summary>Calendario del Añiversario</summary>De enero a
-                    junio de 2027. Envíos del 1 al 21 y votación del 22 al 28,
-                    en horario de Argentina.
-                  </details>
-                  <details>
-                    <summary>Reglamento</summary>Solo anime. Puedes enviar tres
-                    requisitos al mes y seis en total. Los requisitos son
-                    anónimos hasta ganar. Cada mes se eligen seis retos y cada
-                    participante puede ganar hasta tres veces en todo el evento.
-                    Los empates se resuelven por sorteo.
-                  </details>
-                  <details className="rewards">
-                    <summary>Recompensas</summary>
-                    <h3>Por ganar</h3>
-                    <ul>
-                      <li>
-                        Proponer un personaje para la badge del Añiversario.
-                        Puedes proponer uno en total, aunque ganes varias veces.
-                      </li>
-                      <li>
-                        <strong>2222 XP</strong> por requisito ganador, hasta{" "}
-                        <strong>6666 XP</strong>.
-                      </li>
-                      <li>Participar en el sorteo especial del Añiversario.</li>
-                    </ul>
-                    <h3>Por participar</h3>
-                    <p>
-                      Ganas una insignia por cada mes en que votes, de enero a
-                      junio. Al reunir las seis recibes <strong>3996 XP</strong>{" "}
-                      (666 × 6).
-                    </p>
-                  </details>
+                  <HomeDetails texts={data.home} />
                 </section>
                 {data.now >= data.duels.start ? (
                   <section className="roundInfo">
@@ -676,18 +661,8 @@ export default function App() {
           ) : page === "resultados" ? (
             <div className="resultsPage">
               <h1>Resultados</h1>
-              {resultBoard && (
-                <p>
-                  Elige un farolillo para descubrir el reto y quién lo propuso.
-                </p>
-              )}
               {resultBoard}
-              {!resultBoard && (
-                <p>
-                  Aquí podrás revelar los seis retos cuando termine la primera
-                  ronda.
-                </p>
-              )}
+              {!resultBoard && <p>Aún no hay resultados.</p>}
             </div>
           ) : (
             <>
@@ -760,13 +735,12 @@ export default function App() {
                     : editing
                       ? "Envíos abiertos · Votación del 22 al 28 (Argentina)"
                       : p === "Cierre pendiente"
-                        ? "No hay seis plazas elegibles. El staff completará los retos pendientes."
+                        ? "Faltan requisitos para completar la ronda."
                         : p}
                 </p>
               )}
               {conceal ? (
                 <p className="resultLink">
-                  La ronda está cerrada.{" "}
                   <a href="#resultados">Ver resultados →</a>
                 </p>
               ) : (
@@ -866,13 +840,22 @@ export default function App() {
               busy={busy}
             />
           )}
-          <dialog ref={dialog} onCancel={() => open("")}>
+          <dialog
+            className={mode === "editHome" ? "homeEditor" : undefined}
+            ref={dialog}
+            onCancel={() => open("")}
+          >
             <form
               key={mode}
               onSubmit={(e) => {
                 e.preventDefault();
                 let v = new FormData(e.currentTarget);
-                if (mode === "close") {
+                if (mode === "editHome")
+                  send("editHome", {
+                    ...Object.fromEntries(v),
+                    revision: homeRevision.current,
+                  });
+                else if (mode === "close") {
                   if (confirm("¿Cerrar definitivamente el evento?"))
                     send("close", {
                       extra: String(v.get("extra"))
@@ -895,7 +878,9 @@ export default function App() {
                   });
               }}
             >
-              {mode === "close" ? (
+              {mode === "editHome" ? (
+                <HomeEditor texts={data.home} />
+              ) : mode === "close" ? (
                 <>
                   <h2>Completar el Añiversario</h2>Escribe los{" "}
                   {36 - data.winnerTotal} retos que faltan, uno por línea. Se
@@ -915,10 +900,7 @@ export default function App() {
               ) : mode === "settings" ? (
                 <>
                   <h2>Dificultades por mes</h2>
-                  <p>
-                    Los cambios se permiten hasta el día 21 de cada mes, hora
-                    argentina.
-                  </p>
+                  <p>Editable hasta el día 21 de cada mes (Argentina).</p>
                   <select
                     name="month"
                     aria-label="Ronda"

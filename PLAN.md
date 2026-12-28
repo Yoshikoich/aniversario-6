@@ -57,6 +57,10 @@ Implementada en la rama web. Falta conectar y probar los campos nuevos y los avi
 
 La rama usa src/identity.ts para membresía y sesiones, src/Profile.tsx para el perfil y src/event.ts para votos y recuerdos. El bot puede enviar una URL de Firebase en avatarUrl o avatar. src/firebase-avatar.ts la convierte a PNG en el servidor. Actualizar con member_update cuando cambie la foto, sin pedir un nuevo inicio de sesión. El enlace no se conserva. Las miniaturas PNG se conservan dentro del JSON existente, con copia histórica por victoria y límite de 16 KiB cada una. Vigilar el peso de la fila antes del evento. El perfil personal conserva el texto confirmado de cada voto nuevo. Para votos anteriores a la etapa 2 solo se dispone del requisito actual o de la indicación de retirada. La prueba local simula el cierre de sesión hasta recargar.
 
+## Textos de Inicio
+
+En Administración → Textos de Inicio, el staff puede editar Calendario, Reglamento y Recompensas. Guardar publica los tres textos para todos los miembros. Se mantienen los saltos de línea. El cambio solo afecta al contenido de Inicio. Las fechas del sistema, los cupos y el cálculo de XP se configuran por separado. Los textos se guardan en payload.home y se conservan al reiniciar el ensayo y al retirar los datos ficticios.
+
 ## Etapa 3 · Inicio y avisos automáticos
 
 Menú superior con Inicio, Requisitos, Resultados y Personajes propuestos. Inicio incorpora anuncios predeterminados de apertura y cierre según el mes y la fase, además de un aviso durante la votación. El de cierre enlaza a Resultados. Requisitos mantiene la lista sin farolillos ni filtro de ganadoras. Se conservan los avisos automáticos. El editor de anuncios y el carrusel se aplazaron por decisión del equipo. Saludo con avatar y botón Perfil.  Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y enlace a Resultados. Ningún anuncio o ganador se carga públicamente sin sesión.

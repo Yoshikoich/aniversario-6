@@ -87,10 +87,7 @@ function Editor({
     <section className="panel candidateEditor">
       <h2>Administrar personajes</h2>
       {!owners.length ? (
-        <p>
-          Cuando se cierre la primera ronda, podrás elegir a una persona
-          ganadora.
-        </p>
+        <p>Aún no hay ganadores.</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -218,9 +215,9 @@ export default function Characters({
       <p>
         {closed
           ? data.now < reveal
-            ? "La votación terminó. Descubre el resultado el 7 de julio en Añilist."
-            : "La votación terminó. Consulta el anuncio del Añiversario en Añilist."
-          : "Una candidatura por persona ganadora. Del 1 al 3 de julio elegimos el personaje de la badge por eliminación directa."}
+            ? "Resultado el 7 de julio en Añilist."
+            : "Votación cerrada. Resultado en Añilist."
+          : "Un personaje por ganador. Duelos del 1 al 3 de julio."}
       </p>
       {staff && registration && <Editor data={data} send={send} busy={busy} />}
       {staff && champion && (
@@ -242,8 +239,8 @@ export default function Characters({
               : "Ronda " + rounds.length + " de " + total}
           </h2>
           <p>
-            Hasta el {date(current.end)} (Argentina). Confirma un voto por
-            duelo. Los empates se resuelven por sorteo.
+            Hasta el {date(current.end)} (Argentina). Un voto por duelo. Los
+            empates se resuelven por sorteo.
           </p>
           {current.matches.map((match, i) => (
             <section className="duel" key={match.id}>

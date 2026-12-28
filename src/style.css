@@ -1287,19 +1287,13 @@ dialog.profile {
     width: clamp(32px, 10vw, 44px);
   }
 }
-.rewards h3,
+.homeCopy .rewardHeading,
 .characters h2 {
   font-size: 19px;
   font-weight: 700;
   color: #ffce8a;
   margin: 18px 0 6px;
 }
-.rewards ul {
-  list-style: disc;
-  padding-left: 22px;
-}
-.rewards li,
-.rewards p,
 .characters > p {
   line-height: 1.55;
   margin: 8px 0;
@@ -1679,5 +1673,76 @@ dialog.profile {
   }
   .controlRoom {
     margin: 15px 0;
+  }
+}
+
+.homeCopy {
+  margin: 10px 0 3px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.homeCopy .rewardHeading {
+  margin: 0 0 5px;
+}
+dialog.homeEditor {
+  width: min(640px, 94vw);
+  max-height: 90dvh;
+  padding: 0 22px 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.homeEditor h2 {
+  margin: 20px 0 0;
+  font-size: 23px;
+}
+.homeEditor p {
+  color: #dec4b7;
+  font-size: 14px;
+}
+.homeEditor label {
+  display: block;
+  font-weight: 700;
+  color: #ffd18b;
+}
+.homeEditor textarea {
+  display: block;
+  background: #161416;
+  color: #fff4e8;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+}
+.homeEditor .actions {
+  position: sticky;
+  bottom: 0;
+  background: #211e20;
+  border-top: 1px solid #624447;
+  padding: 12px 0;
+  margin: 0;
+}
+.homeEditor [role="alert"] {
+  color: #ffadaf;
+}
+.homeSaved {
+  padding: 10px 16px;
+  background: #23362c;
+  border-radius: 9px;
+  color: #d4ffdc;
+}
+.homeSaved a {
+  text-decoration: underline;
+}
+@media (max-width: 540px) {
+  dialog.homeEditor {
+    padding: 0 14px;
+  }
+}
+@supports (field-sizing: content) {
+  .homeEditor textarea {
+    field-sizing: content;
+    min-height: 5rem;
+    max-height: 55dvh;
   }
 }

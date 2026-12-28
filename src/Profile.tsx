@@ -140,8 +140,8 @@ export default function Profile({
               </div>
               <p>
                 {data.personal.participationXP
-                  ? "¡Seis insignias! Recompensa de 3996 XP."
-                  : "Reúne las seis insignias para ganar 3996 XP."}
+                  ? "Seis insignias · 3996 XP"
+                  : "Premio por las seis insignias · 3996 XP"}
               </p>
               <h3>Mis votos</h3>
               {!history.some((h) => h.month === data.m) && (
@@ -165,12 +165,7 @@ export default function Profile({
           {(!own || tab === 2) && (
             <>
               <h3>Victorias reveladas</h3>
-              {wins.length === 0 && (
-                <p>
-                  Abre los farolillos en Resultados para descubrir los retos
-                  ganadores.
-                </p>
-              )}
+              {wins.length === 0 && <p>Aún no hay victorias reveladas.</p>}
               {wins.map((x) => (
                 <div className="profileRow memory" key={x.id}>
                   <Avatar name={x.author!} src={x.avatar} />
@@ -189,9 +184,8 @@ export default function Profile({
             <details className="sessions">
               <summary>Sesiones y privacidad</summary>
               <p>
-                Solo tú puedes consultar tus envíos y votos desde este perfil.
-                Los demás miembros ven tu nombre, avatar y las victorias que
-                hayan descubierto.
+                Los demás miembros solo ven tu nombre, tu avatar y las victorias
+                que ya hayan revelado.
               </p>
               {data.local ? (
                 <p>

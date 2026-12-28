@@ -143,7 +143,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
             s.day = a.day;
             now = new Date(Date.UTC(2027, 0, a.day, 12));
           } else if (local && a.op === "reset") {
-            s = initial(true);
+            s = { ...initial(true), home: s.home };
             now = new Date(Date.UTC(2027, 0, 1, 12));
           } else apply(s, u, a, now);
           out = { ...view(s, u, now), local, day: local ? s.day : undefined };

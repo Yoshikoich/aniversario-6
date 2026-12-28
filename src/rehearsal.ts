@@ -93,7 +93,11 @@ export function rehearse(root: Root, u: string, a: any) {
   if (a.op === "reset") root.rehearsal = seeded();
   const trial = (root.rehearsal ??= seeded());
   // Only the sample members live in the exercise. Discord identities come from the live session.
-  const session = { ...trial, members: { ...trial.members, ...root.members } };
+  const session = {
+    ...trial,
+    home: root.home,
+    members: { ...trial.members, ...root.members },
+  };
   const stagesNow = stages.slice();
   const end = session.tournament?.rounds.at(-1)?.end;
   if (end && end > session.day && end < duelEnd)
@@ -116,7 +120,9 @@ export function rehearse(root: Root, u: string, a: any) {
   const next = session.tournament?.rounds.at(-1)?.end;
   if (next && next > session.day && next < duelEnd)
     steps.unshift({ at: next, title: "Siguiente ronda de duelos" });
-  const { members, ...game } = session;
+  // Copy is event configuration and must survive a rehearsal reset.
+  const { members, home, ...game } = session;
+  if (a.op === "editHome") root.home = home;
   root.rehearsal = { ...game, members: trial.members };
   return {
     ...result,

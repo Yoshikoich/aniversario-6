@@ -105,18 +105,12 @@ export default function AdminPanel({
                       >
                         Avanzar prueba →
                       </button>
-                      <p>
-                        El reloj está pausado. Al avanzar, pide al equipo que
-                        pulse Actualizar.
-                      </p>
+                      <p>Tras el cambio, el equipo debe pulsar Actualizar.</p>
                     </>
                   )}
                 </>
               ) : (
-                <p>
-                  El ensayo llegó al 7 de julio. Puedes consultar el ganador en
-                  Personajes.
-                </p>
+                <p>Fin del ensayo. El resultado está en Personajes.</p>
               )}
             </>
           ) : (
@@ -133,27 +127,29 @@ export default function AdminPanel({
               disabled={!data.rounds.some((r) => r.editable)}
             >
               <strong>Dificultades por mes</strong>
-              <small>Elige los niveles habilitados en cada ronda.</small>
+              <small>Niveles habilitados en cada ronda.</small>
             </button>
           )}
           {!archive && data.p !== "Resultados" && (
             <a href="#admin-requisitos">
               <strong>Moderar requisitos</strong>
-              <small>
-                Consulta autores y revisa los requisitos de la ronda.
-              </small>
+              <small>Requisitos y autores de la ronda.</small>
             </a>
           )}
           <a href="#admin-personajes">
             <strong>Personajes</strong>
             <small>
               {data.duels.registration
-                ? "Carga o corrige el personaje de cada ganador."
+                ? "Alta y edición de personajes."
                 : data.duels.champion
-                  ? "Consulta el ganador privado de la badge."
-                  : "Revisa los duelos de julio."}
+                  ? "Ganador de la badge · Solo staff."
+                  : "Duelos de julio."}
             </small>
           </a>
+          <button onClick={() => show("editHome")}>
+            <strong>Textos de Inicio</strong>
+            <small>Calendario, reglamento y recompensas.</small>
+          </button>
           {!data.trial && (
             <button onClick={() => show("users")}>
               <strong>Miembros</strong>
