@@ -82,7 +82,7 @@ Probar en un entorno aislado con usuarios reales de ensayo, sesiones simultánea
 
 ## Recompensas, personajes y torneo de julio
 
-La web live se usa en [modo ensayo](ENSAYO.md). La cuenta y los permisos vienen de Discord. Todo lo simulado está aislado dentro de rehearsal.
+La web publicada usa el calendario real de Argentina. La cuenta y los permisos vienen de Discord. El [ensayo](ENSAYO.md) queda limitado al entorno local sin Supabase.
 
 - Inicio → Recompensas, debajo de Reglamento. Cada ganador puede proponer un único personaje en todo el evento. Premio de 2222 XP por requisito ganador hasta 6666 XP y participación en el sorteo especial del Añiversario.
 - Cada papeleta mensual confirmada acredita una insignia persistente al ID del miembro para ese mes. Se muestra en Perfil → Votos. Las seis de enero a junio dan derecho a 3996 XP, equivalentes a 666 × 6. No hay abonos parciales ni por votar en julio. La entrega de XP y el sorteo especial quedan a cargo del staff.

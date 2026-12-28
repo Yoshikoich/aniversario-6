@@ -2,7 +2,7 @@
 
 De enero a junio de 2027, la comunidad elige seis requisitos de anime al mes. La votación definitiva se realiza en la web. El bot de Discord identifica a los participantes.
 
-**Modo ensayo compartido en Netlify** · [Guía de prueba y retirada de los datos ficticios](ENSAYO.md). La rama main se publica automáticamente. La sesión de Discord es real y los datos del evento se guardan por separado durante el ensayo.
+**Evento real en Netlify** · La rama main se publica automáticamente. Los envíos abren el 1 de enero de 2027 a las 00:00 de Argentina. La [simulación](ENSAYO.md) solo está disponible en desarrollo local sin Supabase.
 
 - [Plan, decisiones y etapas](PLAN.md)
 - [Contrato para el responsable del bot y Claude](BOT.md)

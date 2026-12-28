@@ -1,5 +1,5 @@
 import { prepareBotAvatar } from "../../firebase-avatar";
-import { rehearsalEnabled, rehearse, type Root } from "../../rehearsal";
+import { rehearse, type Root } from "../../rehearsal";
 import { syncMember, sessionAction, sessionSeconds } from "../../identity";
 import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
@@ -89,7 +89,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
       let now = local ? new Date(Date.UTC(2027, 0, s.day, 12)) : new Date();
       const logout = a.op === "logout" || a.op === "logoutAll";
       if (bot) {
-        if (!rehearsalEnabled) advance(s, now);
+        advance(s, now);
         syncMember(s, a, env("GUILD_ID"), env("ADMIN_ROLES") || "");
         if (a.op === "link") {
           check(active(s, a.uid), "Acceso restringido. Contacta con el staff.");
@@ -132,8 +132,7 @@ export const POST: APIRoute = async ({ request, cookies, url }) => {
           } else if (!logout) session = raw;
         }
         if (logout) out = { signedOut: true };
-        else if ((!local && rehearsalEnabled) || practice)
-          out = rehearse(s, u, a);
+        else if (practice) out = rehearse(s, u, a);
         else {
           if (local && a.op === "simulate") {
             check(

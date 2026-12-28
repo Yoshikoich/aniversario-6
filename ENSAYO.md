@@ -1,6 +1,6 @@
-# Ensayo compartido de Añilist
+# Ensayo local de Añilist
 
-La dirección es https://aniversario-6-anilist.netlify.app/. Se entra con /aniversario y el botón privado de Discord. No hace falta cuenta de Netlify. La banda «Prueba compartida» identifica el ensayo. La autenticación y los roles son reales. El calendario y los premios son de prueba. No se otorgan XP en Discord.
+El ensayo compartido terminó. Para reproducirlo en local, inicia [el servidor de desarrollo](README.md) sin SUPABASE_URL y abre http://127.0.0.1:4331/?practice=1. Usa cuentas ficticias y el archivo practice.local.json. En Netlify, incluso con ese parámetro, se usa el calendario real y se requiere sesión de Discord.
 
 ## Textos de Inicio
 
@@ -22,7 +22,7 @@ Administración → Cierre anticipado y reinicio → Reiniciar ensayo requiere e
 
 ## Retirar los datos de prueba al lanzar
 
-En src/rehearsal.ts cambiar rehearsalEnabled a false. Probar y desplegar en main. Confirmar que se retiraron la banda de pruebas, los controles de simulación y los participantes ficticios. El calendario vuelve al reloj real argentino y no se carga ningún ejemplo.
+La ruta de producción ya no ejecuta el ensayo. Comprobar que no aparecen la banda de pruebas, los controles de simulación ni los participantes ficticios.
 
 Los registros de ensayo están exclusivamente en payload.rehearsal de la fila 1 de public.anniversary. Tras verificar el cambio y autorizar la limpieza, guardar una copia y ejecutar una sola vez en Supabase la sentencia siguiente. No ejecutarla durante el ensayo ni sustituir la fila entera. El incremento de versión evita sobrescrituras concurrentes.
 

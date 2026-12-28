@@ -2,6 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, apply, view, advance, clock } from "./src/event.ts";
 const day = (d, m = 1) => new Date(Date.UTC(2027, m - 1, d, 3));
+test("El evento arranca vacío, sin importar datos del ensayo ni aceptar su reloj", () => {
+  const s = initial();
+  s.members["1"] = { name: "Admin", admin: true, blocked: false };
+  s.rehearsal = initial(true);
+  s.rehearsal.badges = { 1: [1] };
+  const before = new Date(+day(1) - 1);
+  const v = view(s, "1", before);
+  assert.equal(v.p, "Próximamente");
+  assert.deepEqual(v.entries, []);
+  assert.deepEqual(v.personal.badges, []);
+  assert.equal(v.winnerTotal, 0);
+  const save = { op: "save", t: "Un anime de invierno", d: 0 };
+  for (const a of [
+    save,
+    { op: "vote", ids: [] },
+    { op: "reset" },
+    { op: "simulate", day: 22 },
+  ])
+    assert.throws(() => apply(s, "1", a, before));
+  apply(s, "1", save, day(1));
+  assert.equal(view(s, "1", day(1)).entries.length, 1);
+});
 test("Participantes sin acceso a identidades, resultados o administración", () => {
   const s = initial(true),
     v = view(s, "2", day(22));
@@ -255,7 +277,10 @@ test("El perfil conserva solo las victorias reveladas por esa cuenta al volver",
   apply(s, "1", { op: "reveal", month: 1, slot: 1 }, day(22));
   const saved = JSON.parse(JSON.stringify(s));
   const wins = (uid) => view(saved, uid, day(23)).entries.filter((x) => x.won);
-  assert.deepEqual(wins("1").map((x) => x.id), [s.entries[0].id]);
+  assert.deepEqual(
+    wins("1").map((x) => x.id),
+    [s.entries[0].id],
+  );
   assert.equal(wins("1")[0].mine, true);
   assert.deepEqual(wins("2"), []);
 });

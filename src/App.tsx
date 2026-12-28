@@ -193,19 +193,26 @@ export default function App() {
       (!data.end && !data.duels.rounds.length)
     )
       return;
-    const t = setInterval(() => tick((n) => n - 1), 1000);
-    return () => clearInterval(t);
+    const duelEnd = data.duels.rounds.at(-1)?.end ?? 0;
+    const end = duelEnd > data.now ? duelEnd : data.end;
+    if (end <= data.now) return;
+    const deadline = Date.now() + (end - data.now);
+    let refreshing = false;
+    const refresh = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      tick(left);
+      if (!left && !refreshing) {
+        refreshing = true;
+        send("read");
+      }
+    };
+    const t = setInterval(refresh, 1000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [data]);
-  useEffect(() => {
-    if (
-      seconds === 0 &&
-      data &&
-      !data.local &&
-      !data.trial &&
-      (data.end || data.duels.rounds.length)
-    )
-      send("read");
-  }, [seconds]);
   const banner = (
     <header aria-label="Añilist · 6.º Añiversario">
       {Array.from({ length: 24 }, (_, i) => (

@@ -2,8 +2,6 @@ import { randomUUID } from "node:crypto";
 import { initial, check, view, apply, type State } from "./event.ts";
 import { duelStart, duelEnd, revealDay } from "./duels.ts";
 
-// Server-only switch. Resetting an exercise never switches to the real event.
-export const rehearsalEnabled = true;
 export type Root = State & { rehearsal?: State };
 const day = (m: number, d: number) => Date.UTC(2027, m - 1, d, 3);
 const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio"];
