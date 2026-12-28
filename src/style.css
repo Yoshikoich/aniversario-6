@@ -1522,3 +1522,162 @@ dialog.profile {
 .trialBar div {
   min-width: 0;
 }
+.controlRoom {
+  margin: 22px 0;
+}
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.panelTitle span,
+.adminContext {
+  background: #412a1d;
+  color: #ffcc7a;
+  border: 1px solid #815538;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.adminContext {
+  margin: 12px 0;
+}
+.adminGrid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+}
+.adminGrid > section {
+  border: 1px solid #5e3940;
+  border-radius: 15px;
+  padding: 24px;
+  background: #211a1d;
+  min-width: 0;
+}
+.adminGrid .phaseCard {
+  background: linear-gradient(140deg, #3d1b25, #21191b);
+  border-top: 3px solid #e99f43;
+}
+.adminGrid h2 {
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffedd2;
+  margin: 0 0 16px;
+}
+.phaseNow {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 17px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #613940;
+}
+.phaseNow span,
+.phaseCard label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #eed0bd;
+}
+.phaseNow strong {
+  font-size: 24px;
+  color: #ffce82;
+}
+.adminGrid small,
+.adminGrid p,
+.critical p {
+  color: #e1c9bb;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.phaseCard select,
+.movePhase {
+  display: block;
+  width: 100%;
+  margin: 7px 0 12px;
+  min-height: 45px;
+}
+.advanceCheck button {
+  margin: 10px 8px 0 0;
+}
+.adminTools > a,
+.adminTools > button {
+  display: grid;
+  gap: 6px;
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 18px 24px 18px 0;
+  color: #ffcf83;
+  font-size: 17px;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid #543339;
+  white-space: normal;
+}
+.adminTools > :is(a, button):after {
+  content: "›";
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 25px;
+}
+.adminTools > :is(a, button):hover {
+  color: #fff4ce;
+  background: #ffffff05;
+}
+.critical {
+  margin-top: 20px;
+  background: #25191b;
+  border: 1px solid #63343a;
+  border-radius: 12px;
+}
+.critical summary {
+  cursor: pointer;
+  color: #ffa192;
+  padding: 16px 20px;
+  font-weight: 600;
+}
+.critical > div {
+  border-top: 1px solid #62373b;
+  padding: 18px 20px;
+}
+.critical h3 {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.critical button,
+.critical input,
+.critical label {
+  display: block;
+  margin-top: 12px;
+  max-width: 100%;
+}
+.critical button {
+  color: #ffb7af;
+  border: 1px solid #b44852;
+}
+@media (max-width: 760px) {
+  .adminGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .adminGrid > section {
+    padding: 16px;
+  }
+  .panelTitle {
+    gap: 9px;
+  }
+  .adminTools > a,
+  .adminTools > button {
+    padding-block: 14px;
+  }
+  .controlRoom {
+    margin: 15px 0;
+  }
+}

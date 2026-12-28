@@ -77,7 +77,7 @@ export default function Profile({
         </div>
         {own && (
           <div className="profileTabs">
-            {["Propuestas", "Votos", "Victorias"].map((label, i) => (
+            {["Requisitos", "Votos", "Victorias"].map((label, i) => (
               <button
                 key={label}
                 aria-pressed={i === tab}
@@ -91,10 +91,10 @@ export default function Profile({
         <div className="profileContent">
           {own && tab === 0 && (
             <>
-              <h3>Mis propuestas</h3>
+              <h3>Mis requisitos</h3>
               <p className="allowance">
-                {months[data.m - 1]} · {monthUsed} de 3 enviadas <br />
-                Añiversario · {proposals.length} de 6 enviadas
+                {months[data.m - 1]} · {monthUsed} de 3 enviados <br />
+                Añiversario · {proposals.length} de 6 enviados
               </p>
               {!proposals.length && (
                 <p>Todavía no enviaste ningún requisito.</p>

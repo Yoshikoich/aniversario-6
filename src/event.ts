@@ -25,11 +25,8 @@ type Member = {
   blocked: boolean;
   avatar?: string;
   away?: boolean;
-  banned?: boolean;
-  review?: boolean;
   presenceTime?: number;
   identityTime?: number;
-  banTime?: number;
   lastEvent?: string;
 };
 export type State = {
@@ -97,16 +94,7 @@ export function clock(s: State, now: Date) {
 }
 export function active(s: State, uid: string) {
   const member = s.members[uid];
-  return (
-    uid === "staff" ||
-    !!(
-      member &&
-      !member.blocked &&
-      !member.away &&
-      !member.banned &&
-      !member.review
-    )
-  );
+  return uid === "staff" || !!(member && !member.blocked && !member.away);
 }
 export function revoke(s: State, uid: string) {
   for (const [key, ticket] of Object.entries(s.tickets))
@@ -274,11 +262,9 @@ export function apply(s: State, u: string, a: any, now: Date) {
         a.uid !== u,
     );
     const member = s.members[a.uid];
-    check(p !== "Archivo" || member.review || member.blocked);
-    check(!member.banned, "El usuario todavía está baneado en Discord.");
-    if (member.review || member.blocked) {
+    check(p !== "Archivo" || member.blocked);
+    if (member.blocked) {
       member.blocked = false;
-      member.review = false;
     } else {
       member.blocked = true;
       revoke(s, a.uid);
@@ -435,7 +421,7 @@ export function view(s: State, u: string, now: Date) {
     const texts =
       s.voteHistory?.[key] ??
       (s.ballots[key] || []).map(
-        (id) => s.entries.find((x) => x.id === id)?.t ?? "Propuesta retirada",
+        (id) => s.entries.find((x) => x.id === id)?.t ?? "Requisito retirado",
       );
     return { month, texts };
   }).filter((x) => x.texts.length > 0);
@@ -481,8 +467,7 @@ export function view(s: State, u: string, now: Date) {
             id,
             {
               name: x.name,
-              blocked: x.blocked || !!x.review,
-              banned: x.banned,
+              blocked: x.blocked,
               away: x.away,
               self: id === u,
             },

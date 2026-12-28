@@ -287,7 +287,7 @@ test("Se renuevan siete días y el cierre afecta al dispositivo o a toda la cuen
   assert.deepEqual(Object.keys(s.tickets), ["d"]);
   assert.equal(sessionAction(s, "d", "read", 99), "invalid");
 });
-test("Salida revoca accesos y pausa la participación, regreso restaura votos y el baneo exige revisión", () => {
+test("Salida revoca accesos y pausa la participación, un nuevo enlace recupera votos sin saltarse el bloqueo manual", () => {
   const s = initial(true);
   const sync = (op, t) => syncMember(s, event(op, t), guild, role);
   syncMember(s, link, guild, role, 1);
@@ -300,20 +300,18 @@ test("Salida revoca accesos y pausa la participación, regreso restaura votos y 
   assert.ok(!s.tickets.a);
   assert.throws(() => view(s, uid, day(22)));
   assert.ok(!view(s, "2", day(22)).entries.some((y) => y.id === x.id));
-  sync("member_join", 3);
+  sync("member_update", 3);
+  assert.ok(!active(s, uid));
+  syncMember(s, link, guild, role, 4);
   sync("member_leave", 2);
   assert.deepEqual(view(s, uid, day(22)).votes, ids);
   assert.ok(view(s, "2", day(22)).entries.some((y) => y.id === x.id));
-  sync("member_ban", 4);
-  sync("member_leave", 5);
-  sync("member_join", 6);
-  assert.throws(() => apply(s, "1", { op: "block", uid }, day(22)));
-  sync("member_unban", 7);
+  apply(s, "1", { op: "block", uid }, day(22));
+  syncMember(s, link, guild, role, 6);
   assert.ok(!active(s, uid));
   apply(s, "1", { op: "block", uid }, day(22));
   assert.ok(active(s, uid));
-  sync("member_unban", 7);
-  assert.ok(active(s, uid));
+  assert.throws(() => sync("unsupported", 7));
 });
 test("Historial de voto privado conserva el texto original", () => {
   const s = initial(true),

@@ -6,8 +6,8 @@ El [plan](PLAN.md) recoge los acuerdos. La [guía del bot](BOT.md) distingue el 
 
 - Seis ganadores mensuales en la web. Sorteo directo en empates. Se eliminan Top 12 y votación final en Discord.
 - Meses con dificultades configurables, tres votos mínimos y al menos uno por dificultad habilitada. Cada farolillo revela un solo reto por clic.
-- Conservar propuestas de miembros inactivos. Suspender la participación al salir y recuperarla al volver si sigue abierta. Reactivación manual tras baneo.
-- Inicio, Propuestas, Resultados y Personajes propuestos en el menú. Perfil, anuncios, camino y recuerdos históricos conforme al plan. Sin estadísticas.
+- Conservar propuestas de miembros inactivos. Suspender la participación al salir y recuperarla al volver a usar /aniversario si sigue abierta.
+- Inicio, Requisitos, Resultados y Personajes propuestos en el menú. Perfil, anuncios, camino y recuerdos históricos conforme al plan. Sin estadísticas.
 
 ## Casos que faltan por validar antes de publicar
 

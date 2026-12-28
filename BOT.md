@@ -31,7 +31,7 @@ La web live está en modo ensayo compartido. La identidad, los roles y las sesio
 
 ### Nombre y foto
 
-Incluir en link, member_join y member_update la lista completa de roles actuales como cadenas, incluso si está vacía. Enviar nick (apodo de Añilist), globalName y username. La web usa el primero no vacío en ese orden y mantiene name como alternativa de compatibilidad.
+Incluir en link y member_update la lista completa de roles actuales como cadenas, incluso si está vacía. Enviar nick (apodo de Añilist), globalName y username. La web usa el primero no vacío en ese orden y mantiene name como alternativa de compatibilidad.
 
 El bot elige el avatar de Añilist, luego el global y finalmente el predeterminado. Para usar el mismo servicio que /subirimagen, subir la foto a Firebase y enviar la URL directa de descarga en avatarUrl. También se acepta el enlace en avatar. Usar solo uno de los campos. Si se envían ambos, prevalece avatarUrl. No hace falta compartir credenciales de Firebase.
 
@@ -61,13 +61,12 @@ El perfil usa los datos más recientes. Cada victoria conserva una copia del nom
 {"op":"member_update","guild":"ID_SERVIDOR","uid":"ID_USUARIO","eventId":"actualizacion-123","occurredAt":"2027-01-12T15:00:00.123Z","nick":"Luz","globalName":"Luna","username":"luna","roles":["ID_ROL"],"avatarUrl":"https://storage.googleapis.com/BUCKET/avatares/nueva.png"}
 ~~~
 
-- member_update actualiza identidad y permisos. Incluir cambios globales de nombre y foto además de los del servidor. member_join restaura la participación elegible y actualiza identidad y permisos.
-- member_leave para salida voluntaria o expulsión. Revoca sesiones y enlaces, suspende propuestas y votos en rondas abiertas. Al regresar, pedir otro enlace con /aniversario. La inactividad web no afecta a la participación.
-- member_ban suspende el acceso y activa revisión. member_unban mantiene la revisión hasta que el staff pulse Reactivar en Administración → Miembros. Una salida, actualización o reincorporación nunca libera el bloqueo por sí sola.
-- Para salida, baneo y desbaneo bastan op, guild, uid, eventId y occurredAt. Respuesta satisfactoria de eventos {"ok":true}. El sitio ignora eventos de miembros desconocidos salvo baneos. El acceso link registra al participante.
-- eventId debe ser estable por evento, de 1 a 120 caracteres. occurredAt es UTC terminado en Z. Conservar ambos en reintentos. Enviar en orden y con tiempos crecientes en milisegundos por persona. Se comparan por separado identidad, pertenencia y baneo. No adelantar el reloj más de un minuto. Tras una desconexión, el bot debe reconciliar cambios perdidos. La web no consulta Discord por su cuenta.
+- member_update actualiza identidad y permisos. Incluir cambios globales de nombre y foto además de los del servidor. Este evento no reactiva a quien salió.
+- member_leave para salida voluntaria o expulsión. Revoca sesiones y enlaces, suspende propuestas y votos en rondas abiertas. Al regresar, usar /aniversario. La operación link actualiza la identidad y recupera la participación aún abierta. Los bloqueos manuales se mantienen. La inactividad web no afecta a la participación.
+- Para member_leave bastan op, guild, uid, eventId y occurredAt. Respuesta satisfactoria de eventos {"ok":true}. El sitio ignora eventos de miembros desconocidos. El acceso link registra al participante.
+- eventId debe ser estable por evento, de 1 a 120 caracteres. occurredAt es UTC terminado en Z. Conservar ambos en reintentos. Enviar en orden y con tiempos crecientes en milisegundos por persona. Se comparan por separado identidad y pertenencia. No adelantar el reloj más de un minuto. Tras una desconexión, el bot debe reconciliar cambios perdidos. La web no consulta Discord por su cuenta.
 - Evitar registrar secretos, fotos, enlaces o cuerpos con datos personales. Ante un error de avatar durante link, se puede reintentar sin ese campo. Comprobar que el bot no entregue enlaces fuera del servidor.
 
 ### Prueba pendiente con el compañero
 
-Ensayar los avatares en la web live con cuentas de prueba. Reservar bloqueos y expulsiones para pruebas aisladas y coordinadas porque afectan a la identidad real. Probar acceso existente y nuevo, apodo y avatar global, rol retirado durante sesión, resultados históricos, dos dispositivos, baja y regreso, baneo y desbaneo, eventos duplicados y perdidos. Confirmar que no hay fuga de datos de votos o autores entre dos miembros. Las pruebas locales no acreditan el envío de eventos del bot real.
+Ensayar los avatares en la web live con cuentas de prueba. Reservar bloqueos y expulsiones para pruebas aisladas y coordinadas porque afectan a la identidad real. Probar acceso existente y nuevo, apodo y avatar global, rol retirado durante sesión, resultados históricos, dos dispositivos, salida y nuevo acceso, eventos duplicados y perdidos. Confirmar que no hay fuga de datos de votos o autores entre dos miembros. Las pruebas locales no acreditan el envío de eventos del bot real.

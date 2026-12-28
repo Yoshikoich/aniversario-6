@@ -1,13 +1,7 @@
 import { active, check, revoke, type State } from "./event.ts";
 
 const idPattern = /^\d{16,21}$/;
-const events = [
-  "member_join",
-  "member_leave",
-  "member_update",
-  "member_ban",
-  "member_unban",
-];
+const events = ["member_leave", "member_update"];
 
 // Both direct PNGs and Firebase thumbnails arrive here as a static copy.
 function avatar(value: string | null) {
@@ -61,15 +55,14 @@ export function syncMember(
         Number.isFinite(stamp) &&
         stamp <= now + 60000,
     );
-  // Ignore unrelated server members, except bans requiring future review.
-  if (!s.members[uid] && !link && a.op !== "member_ban") return;
+  if (!s.members[uid] && !link) return;
   const member: State["members"][string] = s.members[uid] ?? {
     name: uid,
     admin: false,
     blocked: false,
   };
   if (!link && member.lastEvent === a.eventId) return;
-  const identity = link || a.op === "member_join" || a.op === "member_update";
+  const identity = link || a.op === "member_update";
   if (identity && (link || stamp > (member.identityTime ?? -1))) {
     check(
       Array.isArray(a.roles) &&
@@ -88,20 +81,11 @@ export function syncMember(
     member.identityTime = stamp;
   }
   if (
-    (a.op === "member_ban" || a.op === "member_unban") &&
-    stamp > (member.banTime ?? -1)
-  ) {
-    member.banTime = stamp;
-    member.banned = a.op === "member_ban";
-    member.review = true;
-  }
-  if (
-    a.op !== "member_update" &&
-    a.op !== "member_unban" &&
-    (link || stamp > (member.presenceTime ?? -1))
+    link ||
+    (a.op === "member_leave" && stamp > (member.presenceTime ?? -1))
   ) {
     member.presenceTime = stamp;
-    member.away = !(link || a.op === "member_join");
+    member.away = !link;
   }
   if (!link) member.lastEvent = a.eventId;
   s.members[uid] = member;

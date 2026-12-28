@@ -23,7 +23,7 @@ El 1 de marzo a las 00:00 se resuelve febrero antes de aceptar propuestas de mar
 
 Implementada en la rama de trabajo. La versión anterior de producción aún tenía clasificación de 12 y registro manual desde Discord. Esos mecanismos quedan retirados del diseño, junto con los filtros de finalistas, las categorías y el desempate adicional de 48 horas.
 
-### Propuestas y dificultades
+### Requisitos y dificultades
 
 - Solo anime, con texto de hasta 250 caracteres y dificultad aproximada. Sin nombre creativo ni categoría. Publicación inmediata, sugerencia de coincidencias por texto y eliminación manual de duplicados. Autor anónimo para otros participantes hasta que se revele su victoria. El staff puede moderar.
 - Máximo tres envíos por mes y seis en total por miembro. La retirada o eliminación libera el cupo del mes original y el total. Editar o retirar durante envíos, incluidos requisitos de rondas anteriores. Los votos anteriores no bloquean una nueva edición.
@@ -44,7 +44,7 @@ Implementada en la rama de trabajo. La versión anterior de producción aún ten
 
 El [logo oficial de Añilist](public/anilist.png) es el PNG original Rgt68L2.png. Conservar la Ñ, las proporciones y el blanco y azul originales en la navegación, la pantalla de acceso y el icono de la pestaña.
 
-Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, y mes. El selector y los ganadores aparecen únicamente en Resultados. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. Controles de administración arriba. El saludo usa el nombre recibido. Inicio es la entrada predeterminada. La lista completa se abre desde Propuestas.
+Lista compacta con búsqueda, dificultad, propuestas propias, votos propios, y mes. El selector y los ganadores aparecen únicamente en Resultados. Barra de voto inferior fija en móvil. Cabecera de festival nocturno en pixel art con Marfil y matcha todos los meses, interfaz carbón, carmesí y dorado. Kitasan Black y Satono Diamond permanecen en los laterales al desplazarse desde 1200 px. El botón Administración abre un panel propio. El calendario indica la fase actual y pide confirmación antes de avanzar. Gestión del evento reúne dificultades, moderación y personajes. El cierre y el reinicio están en un apartado desplegable. El saludo usa el nombre recibido. Inicio es la entrada predeterminada. La lista completa se abre desde Requisitos.
 
 ## Etapa 2 · Identidad, sesiones y pertenencia
 
@@ -52,14 +52,14 @@ Implementada en la rama web. Falta conectar y probar los campos nuevos y los avi
 
 - Nombre actual por apodo del servidor y, en su ausencia, nombre global. Avatar de Añilist o global. Actualizar cambios mediante eventos del bot. Guardar una copia estable del avatar y el nombre efectivo al ganar. Una dirección externa cambiante no basta como recuerdo.
 - La inactividad en la web no afecta a los miembros del servidor. Una salida o expulsión revoca sesiones, inhabilita temporalmente propuestas y deja de contar sus votos en la ronda abierta. Al regresar, recuperar por ID las propuestas y las papeletas mientras sigan abiertas. No alterar resultados cerrados.
-- Un baneo exige reactivación administrativa incluso tras el desbaneo. Un regreso automático no debe levantar un bloqueo. Se comprueba el orden por marcas de tiempo. La recuperación de eventos perdidos depende del bot. Ver [contrato del bot](BOT.md).
+- El regreso se registra al solicitar un nuevo enlace con /aniversario. Se respetan los bloqueos manuales del staff. Se comprueba el orden por marcas de tiempo. La recuperación de eventos perdidos depende del bot. Ver [contrato del bot](BOT.md).
 - Perfil propio con avatar, nombre, propuestas y estado, ganadoras, votos del mes, cupos, historial y cierre de sesión. Perfil para otros miembros identificados limitado a nombre, avatar y victorias ya reveladas por el visitante.
 
 La rama usa src/identity.ts para membresía y sesiones, src/Profile.tsx para el perfil y src/event.ts para votos y recuerdos. El bot puede enviar una URL de Firebase en avatarUrl o avatar. src/firebase-avatar.ts la convierte a PNG en el servidor. Actualizar con member_update cuando cambie la foto, sin pedir un nuevo inicio de sesión. El enlace no se conserva. Las miniaturas PNG se conservan dentro del JSON existente, con copia histórica por victoria y límite de 16 KiB cada una. Vigilar el peso de la fila antes del evento. El perfil personal conserva el texto confirmado de cada voto nuevo. Para votos anteriores a la etapa 2 solo se dispone del requisito actual o de la indicación de retirada. La prueba local simula el cierre de sesión hasta recargar.
 
 ## Etapa 3 · Inicio y avisos automáticos
 
-Menú superior con Inicio, Propuestas, Resultados y Personajes propuestos. Inicio incorpora anuncios predeterminados de apertura y cierre según el mes y la fase, además de un aviso durante la votación. El de cierre enlaza a Resultados. Propuestas mantiene la lista sin farolillos ni filtro de ganadoras. Se conservan los avisos automáticos. El editor de anuncios y el carrusel se aplazaron por decisión del equipo. Saludo con avatar y botón Perfil. Propuestas conservará su vista completa. Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y enlace a Resultados. Ningún anuncio o ganador se carga públicamente sin sesión.
+Menú superior con Inicio, Requisitos, Resultados y Personajes propuestos. Inicio incorpora anuncios predeterminados de apertura y cierre según el mes y la fase, además de un aviso durante la votación. El de cierre enlaza a Resultados. Requisitos mantiene la lista sin farolillos ni filtro de ganadoras. Se conservan los avisos automáticos. El editor de anuncios y el carrusel se aplazaron por decisión del equipo. Saludo con avatar y botón Perfil.  Inicio incluye ronda, plazo, dificultades, acción principal, reglamento, anuncios y enlace a Resultados. Ningún anuncio o ganador se carga públicamente sin sesión.
 
 ### Ideas aplazadas fuera del alcance actual
 

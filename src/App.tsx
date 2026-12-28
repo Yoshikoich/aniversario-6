@@ -1,3 +1,4 @@
+import AdminPanel from "./AdminPanel";
 import Characters from "./Characters";
 import Profile, { Avatar } from "./Profile";
 import { useState, useEffect, useRef } from "react";
@@ -48,7 +49,6 @@ export default function App() {
     [d, dif] = useState(-1),
     [f, filter] = useState(-1),
     [ids, pick] = useState<string[]>([]),
-    [admin, manage] = useState(false),
     [mode, open] = useState(""),
     [text, write] = useState(""),
     [busy, wait] = useState(false),
@@ -56,19 +56,28 @@ export default function App() {
   const [chosenMonth, chooseMonth] = useState<number>();
   const [opened, setOpened] = useState<string[]>([]);
   const [profile, setProfile] = useState("");
-  const [page, setPage] = useState("inicio");
+  const [route, setPage] = useState("inicio");
   useEffect(() => {
     const sync = () => {
       setProfile("");
+      const route = location.hash
+        .slice(1)
+        .replace(/^(admin-)?propuestas$/, "$1requisitos");
       setPage(
-        location.hash === "#personajes"
-          ? "personajes"
-          : location.hash === "#resultados"
-            ? "resultados"
-            : location.hash === "#propuestas"
-              ? "propuestas"
-              : "inicio",
+        [
+          "requisitos",
+          "resultados",
+          "personajes",
+          "administracion",
+          "admin-requisitos",
+          "admin-personajes",
+        ].includes(route)
+          ? route
+          : "inicio",
       );
+      error("");
+      open("");
+      dialog.current?.close();
       chooseMonth(undefined);
       setOpened([]);
       filter(-1);
@@ -106,7 +115,7 @@ export default function App() {
         set(undefined);
         setProfile("");
         setOpened([]);
-        manage(false);
+
         open("");
         pick([]);
         search("");
@@ -236,7 +245,13 @@ export default function App() {
     resultsMonths = data.roundsWithResults,
     conceal = p === "Resultados" || p === "Archivo",
     entries = data.entries.filter((x) => !x.won && !conceal),
-    staff = admin && data.admin,
+    staff =
+      data.admin && (route === "administracion" || route.startsWith("admin-")),
+    page = staff
+      ? route.replace("admin-", "")
+      : route.startsWith("admin")
+        ? "inicio"
+        : route,
     voting = p === "Votación",
     locked = !!data.votes.length,
     editing = p === "Envíos",
@@ -368,7 +383,7 @@ export default function App() {
   );
   const monthName = months[m - 1].toLowerCase();
   const headline = editing
-    ? "¡Envía tus propuestas de " + monthName + "!"
+    ? "¡Envía tus requisitos de " + monthName + "!"
     : voting
       ? "¡Elige los retos de " + monthName + "!"
       : archive
@@ -385,7 +400,7 @@ export default function App() {
     : voting
       ? "Vota del 22 al 28 de " +
         monthName +
-        ". Elige de tres a seis propuestas, al menos una de cada dificultad habilitada."
+        ". Elige de tres a seis requisitos, al menos uno de cada dificultad habilitada."
       : archive
         ? "El archivo reúne los retos elegidos durante el Añiversario."
         : p === "Resultados"
@@ -415,10 +430,10 @@ export default function App() {
               Inicio
             </a>
             <a
-              href="#propuestas"
-              aria-current={page === "propuestas" ? "page" : undefined}
+              href="#requisitos"
+              aria-current={page === "requisitos" ? "page" : undefined}
             >
-              Propuestas
+              Requisitos
             </a>
             <a
               href="#resultados"
@@ -447,8 +462,21 @@ export default function App() {
               </button>
             </div>
             {data.admin && (
-              <button onClick={() => manage(!admin)}>
-                {admin ? "Cerrar panel" : "Administración"}
+              <button
+                className="manageToggle"
+                onClick={() => {
+                  location.hash = staff
+                    ? page === "administracion"
+                      ? "inicio"
+                      : "administracion"
+                    : "administracion";
+                }}
+              >
+                {staff
+                  ? page === "administracion"
+                    ? "Salir del panel"
+                    : "← Volver al panel"
+                  : "Administración"}
               </button>
             )}
             <button onClick={() => send("read")}>Actualizar</button>
@@ -487,7 +515,7 @@ export default function App() {
               </>
             )}
           </div>
-          {data.trial && (
+          {data.trial && !staff && (
             <div className="trialBar">
               <div>
                 <strong>Prueba compartida</strong> ·{" "}
@@ -505,67 +533,15 @@ export default function App() {
                   de prueba no cuentan para el evento real.
                 </small>
               </div>
-              {staff && (
-                <div>
-                  <select
-                    disabled={busy || !data.steps?.length}
-                    aria-label="Avanzar prueba"
-                    value=""
-                    onChange={(e) => {
-                      const at = Number(e.target.value);
-                      if (
-                        at &&
-                        confirm(
-                          "¿Avanzar para todo el equipo a " +
-                            e.target.selectedOptions[0].text +
-                            "? Las rondas anteriores se cerrarán.",
-                        )
-                      )
-                        send("simulate", { at });
-                    }}
-                  >
-                    <option value="">Avanzar prueba…</option>
-                    {data.steps?.map((step) => (
-                      <option value={step.at} key={step.at}>
-                        {step.title}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        prompt(
-                          "Esto borra los votos, las propuestas y las insignias de prueba de todo el equipo. Escribe REINICIAR para confirmar.",
-                        ) === "REINICIAR"
-                      )
-                        send("reset");
-                    }}
-                  >
-                    Reiniciar ensayo
-                  </button>
-                </div>
-              )}
             </div>
           )}
-          {staff && (
-            <section className="panel">
-              <h2>Administración</h2>
-              {!archive && (
-                <button
-                  disabled={!data.rounds.some((r) => r.editable)}
-                  onClick={() => show("settings")}
-                >
-                  Dificultades por mes
-                </button>
-              )}
-              {!data.trial && (
-                <button onClick={() => show("users")}>Miembros</button>
-              )}
-              {!archive && (
-                <button onClick={() => show("close")}>Finalizar evento</button>
-              )}
-            </section>
+          {staff && page !== "administracion" && (
+            <p className="adminContext">
+              {data.trial ? "Prueba compartida · " : ""}Modo administración ·{" "}
+              {page === "requisitos"
+                ? "Moderación de requisitos"
+                : "Personajes"}
+            </p>
           )}
           <div id="mobile">
             {data.now >= data.duels.start ? "Julio" : months[m - 1]} ·{" "}
@@ -579,7 +555,15 @@ export default function App() {
                 (Math.floor(seconds / 60) % 60) +
                 " min"}
           </div>
-          {page === "inicio" ? (
+          {page === "administracion" ? (
+            <AdminPanel
+              key={data.trial ? data.now : "live"}
+              data={data}
+              show={show}
+              send={send}
+              busy={busy}
+            />
+          ) : page === "inicio" ? (
             <div className="homepage">
               <div className="homegrid">
                 <section>
@@ -615,8 +599,8 @@ export default function App() {
                   </details>
                   <details>
                     <summary>Reglamento</summary>Solo anime. Puedes enviar tres
-                    propuestas al mes y seis en total. Las propuestas son
-                    anónimas hasta ganar. Cada mes se eligen seis retos y cada
+                    requisitos al mes y seis en total. Los requisitos son
+                    anónimos hasta ganar. Cada mes se eligen seis retos y cada
                     participante puede ganar hasta tres veces en todo el evento.
                     Los empates se resuelven por sorteo.
                   </details>
@@ -672,15 +656,15 @@ export default function App() {
                     </div>
                     <a
                       className="primary"
-                      href={conceal ? "#resultados" : "#propuestas"}
+                      href={conceal ? "#resultados" : "#requisitos"}
                     >
                       {conceal
                         ? "Ver resultados"
                         : voting && !locked
                           ? "Ir a votar"
                           : editing
-                            ? "Ir a propuestas"
-                            : "Ver propuestas"}{" "}
+                            ? "Ir a requisitos"
+                            : "Ver requisitos"}{" "}
                       →
                     </a>
                   </section>
@@ -708,10 +692,10 @@ export default function App() {
           ) : (
             <>
               <div className="row">
-                <h1>{archive ? "¡Gracias por participar!" : "Propuestas"}</h1>
+                <h1>{archive ? "¡Gracias por participar!" : "Requisitos"}</h1>
                 {(editing || (staff && p === "Falta una dificultad")) && (
                   <button className="primary" onClick={() => show("new")}>
-                    ＋ Proponer
+                    ＋ Enviar requisito
                   </button>
                 )}
                 {voting && (
@@ -795,7 +779,7 @@ export default function App() {
                       value={q}
                       onChange={(e) => search(e.target.value)}
                     />
-                    {[levels, ["Mis propuestas", "Mis votos", "Este mes"]].map(
+                    {[levels, ["Mis requisitos", "Mis votos", "Este mes"]].map(
                       (a, i) => (
                         <select
                           key={i}
@@ -812,7 +796,7 @@ export default function App() {
                     )}
                   </nav>
                   <section id="cards" className="list">
-                    {!list.length && <p>Sin propuestas para esta selección.</p>}
+                    {!list.length && <p>Sin requisitos para esta selección.</p>}
                     {list.map((x) => (
                       <article
                         key={x.id}
@@ -847,7 +831,7 @@ export default function App() {
                               <button onClick={() => show(x.id)}>Editar</button>
                               <button
                                 onClick={() => {
-                                  if (confirm("¿Retirar esta propuesta?"))
+                                  if (confirm("¿Retirar este requisito?"))
                                     send("remove", { id: x.id });
                                 }}
                               >
@@ -976,25 +960,21 @@ export default function App() {
                       {user.away ? "· Fuera del servidor" : ""}{" "}
                       <button
                         type="button"
-                        disabled={
-                          user.self || user.banned || (archive && !user.blocked)
-                        }
+                        disabled={user.self || (archive && !user.blocked)}
                         onClick={() => send("block", { uid })}
                       >
                         {user.self
                           ? "Tú"
-                          : user.banned
-                            ? "Baneado"
-                            : user.blocked
-                              ? "Reactivar"
-                              : "Bloquear"}
+                          : user.blocked
+                            ? "Reactivar"
+                            : "Bloquear"}
                       </button>
                     </p>
                   ))}
                 </>
               ) : (
                 <>
-                  <h2>{item ? "Editar" : "Proponer un reto"}</h2>
+                  <h2>{item ? "Editar" : "Enviar un requisito"}</h2>
                   <label>
                     Requisito de anime
                     <textarea
@@ -1005,7 +985,7 @@ export default function App() {
                       onChange={(e) => write(e.target.value)}
                     />
                   </label>
-                  {match && <p>Propuesta similar · {match.t}</p>}
+                  {match && <p>Requisito similar · {match.t}</p>}
                   <label>
                     Dificultad aproximada
                     <select name="d" defaultValue={item?.d}>

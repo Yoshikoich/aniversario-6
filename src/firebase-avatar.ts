@@ -60,8 +60,7 @@ export async function prepareBotAvatar(
   guild: string,
   download: typeof fetch = fetch,
 ) {
-  if (!["link", "member_update", "member_join"].includes(String(input.op)))
-    return;
+  if (!["link", "member_update"].includes(String(input.op))) return;
   const source = input.avatarUrl !== undefined ? input.avatarUrl : input.avatar;
   delete input.avatarUrl;
   if (source === undefined || source === null) {
