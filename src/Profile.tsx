@@ -19,7 +19,6 @@ export function Avatar({ name, src }: { name: string; src?: string }) {
 export default function Profile({
   data,
   profileKey,
-  opened,
   close,
   logout,
   error,
@@ -27,7 +26,6 @@ export default function Profile({
 }: {
   data: Data;
   profileKey: string;
-  opened: string[];
   close: () => void;
   logout: (all: boolean) => void;
   error: string;
@@ -41,13 +39,9 @@ export default function Profile({
     dialog.current?.showModal();
   }, []);
   if (!person) return null;
+  // El servidor ya limita las victorias a las reveladas por el visitante.
   const wins = data.entries
-    .filter(
-      (x) =>
-        x.won &&
-        opened.includes(x.won + "-" + x.slot) &&
-        (own ? x.mine : x.profileKey === profileKey),
-    )
+    .filter((x) => x.won && (own ? x.mine : x.profileKey === profileKey))
     .sort((a, b) => b.won! - a.won!);
   const { history, proposals, monthUsed } = data.personal;
   return (

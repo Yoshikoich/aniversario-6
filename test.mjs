@@ -248,6 +248,17 @@ test("Compatibilidad, prioridad de nombres, avatar y actualización de permisos"
   syncMember(s, { ...link, avatar: null }, guild, role, 5);
   assert.equal(s.members[uid].avatar, undefined);
 });
+test("El perfil conserva solo las victorias reveladas por esa cuenta al volver", () => {
+  const s = initial(true);
+  s.entries.length = 6;
+  view(s, "1", day(22));
+  apply(s, "1", { op: "reveal", month: 1, slot: 1 }, day(22));
+  const saved = JSON.parse(JSON.stringify(s));
+  const wins = (uid) => view(saved, uid, day(23)).entries.filter((x) => x.won);
+  assert.deepEqual(wins("1").map((x) => x.id), [s.entries[0].id]);
+  assert.equal(wins("1")[0].mine, true);
+  assert.deepEqual(wins("2"), []);
+});
 test("Perfiles ajenos solo tras revelar y con avatar histórico independiente", () => {
   const s = initial(true);
   s.entries.length = 6;

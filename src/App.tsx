@@ -830,7 +830,6 @@ export default function App() {
             <Profile
               data={data}
               profileKey={profile}
-              opened={opened}
               close={() => {
                 setProfile("");
                 error("");
